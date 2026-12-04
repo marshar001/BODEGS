@@ -48,7 +48,7 @@
     .wb-look.l1 { right: 38%; height: 74%; bottom: 14px; }
     .wb-look.l2 { right: 21%; height: 88%; bottom: 10px; z-index: 2; }
     .wb-look.l3 { right: 4%; height: 74%; bottom: 14px; }
-    .welcome-carousel { margin-top: 0; margin-left: 4px; margin-right: 4px; }
+    .welcome-carousel { margin-top: 4px; margin-left: 4px; margin-right: 4px; }
     /* styles.css pulls row 2 up by 12px, which covers row 1's labels */
     .categories-row + .categories-row { margin-top: 2px; }
 
@@ -70,21 +70,25 @@
   
     /* ===== pull down to refresh (logo header) ===== */
     html, body { overscroll-behavior-y: contain; }
-    .ptr-head { position: fixed; top: 10px; left: 50%; z-index: 9000; width: 150px; height: 56px; margin-left: -75px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: var(--cream-light, #f8f5ee); box-shadow: 0 6px 20px rgba(0,0,0,.18); pointer-events: none; opacity: 0; transform: translateY(-80px); }
-    .ptr-head.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .2s; }
-    .ptr-head p { display: none; }
-    .ptr-logo { position: relative; width: 110px; aspect-ratio: 814 / 152; }
+    .ptr-head { position: fixed; top: 0; left: 0; right: 0; height: 150px; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding-top: 20px; background: var(--cream, #f5f0e7); pointer-events: none; }
+    .ptr-logo { position: relative; width: 190px; aspect-ratio: 814 / 152; }
     .ptr-logo i { position: absolute; inset: 0; background: var(--deep-green, #173b32); -webkit-mask: url(bodegs-wordmark.png) center / 100% 100% no-repeat; mask: url(bodegs-wordmark.png) center / 100% 100% no-repeat; }
     .ptr-logo b { position: absolute; left: 14.74%; top: -6.58%; width: 21.13%; aspect-ratio: 1; background: var(--deep-green, #173b32); -webkit-mask: url(bodegs-o.png) center / 100% 100% no-repeat; mask: url(bodegs-o.png) center / 100% 100% no-repeat; transform: rotate(var(--ptr-rot, 0deg)); }
     .ptr-head.spin .ptr-logo b { animation: ptrSpin .9s linear infinite; }
     @keyframes ptrSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    [data-theme=dark] .ptr-head { background: #2c2c2c; }
+    .ptr-head p { margin: 0; font: 12px Arial, sans-serif; letter-spacing: .04em; color: var(--muted, #78837d); }
+    [data-theme=dark] .ptr-head { background: #1b1b1b; }
+    [data-theme=dark] #ptrContent { background: #1b1b1b; }
     [data-theme=dark] .ptr-logo i, [data-theme=dark] .ptr-logo b { background: #e6e6e6; }
+    [data-theme=dark] .ptr-head p { color: #9a9a9a; }
+    #ptrContent { position: relative; z-index: 1; background: var(--cream, #f5f0e7); min-height: 100vh; }
+    #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
+<link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
-<script src="products.js?v=20261032"></script>
+<script src="products.js?v=20261033"></script>
 </head>
 
 <body>
@@ -98,7 +102,7 @@
 
   <div id="bodegsSplash" class="bodegs-splash dk-skip" aria-label="BODEGS — We sell it, you style it.">
     <div class="splash-brand">
-      <div class="splash-logo spin"><i></i><b></b></div>
+      <div class="splash-logo"><img class="sl-word" src="bodegs-wordmark.png" alt="BODEGS"><img class="sl-o" src="bodegs-o.png" alt=""></div>
       <p>We sell it, you style it.</p>
     </div>
   </div>
@@ -775,9 +779,40 @@ function bodegsShowPrice(el, amount, cur) {
       });
 
       // Pull-to-refresh: reload ONLY the products. Banner, stores and categories stay as they are.
-      window.bodegsRefreshProducts = function () {
-        return window.BODEGS.reload().then(function (status) {
-          if (status === "database") showProducts(status);
+      function gridSkeleton() {
+        container.textContent = "";
+        container.style.display = "block";
+        var sk = document.createElement("div");
+        sk.className = "sk-products";
+        sk.style.cssText = "padding:0;--sk-block:#dcdcdc;--sk-shine:#ebebeb;";
+        for (var i = 0; i < 6; i++) {
+          var d = document.createElement("div");
+          d.className = "sk-product";
+          d.innerHTML = '<div class="sk-product-image sk-shimmer" style="aspect-ratio:' + (i % 2 ? "1 / 1" : "3 / 4") + '"></div><div class="sk-line sk-product-name"></div><div class="sk-line sk-product-price"></div><div class="sk-line sk-product-meta"></div>';
+          sk.appendChild(d);
+        }
+        container.appendChild(sk);
+      }
+
+      var refreshing = false;
+      window.bodegsRefreshHome = function (done) {
+        if (refreshing) return;
+        refreshing = true;
+        var started = Date.now();
+        var kept = container.innerHTML;
+        gridSkeleton();
+        var job;
+        try { job = typeof window.BODEGS.reload === "function" ? window.BODEGS.reload() : Promise.resolve("old"); }
+        catch (e) { job = Promise.resolve("fallback"); }
+        var guard = new Promise(function (r) { setTimeout(function () { r("timeout"); }, 8000); });
+        Promise.race([job, guard]).catch(function () { return "fallback"; }).then(function (status) {
+          setTimeout(function () {
+            container.style.display = "";
+            if (status === "database") showProducts(status);
+            else container.innerHTML = kept;
+            refreshing = false;
+            if (done) done();
+          }, Math.max(0, 900 - (Date.now() - started)));
         });
       };
     })();
@@ -798,12 +833,8 @@ function bodegsShowPrice(el, amount, cur) {
     let alreadyShown = false;
 
     try {
-      alreadyShown =
-        sessionStorage.getItem("bodegsSplashShown") === "yes";
-
-      if (!alreadyShown) {
-        sessionStorage.setItem("bodegsSplashShown", "yes");
-      }
+      var seen = Number(localStorage.getItem("bodegsLastSeen") || 0);
+      alreadyShown = Date.now() - seen < 60000;
     } catch (error) {
       // Continue if session storage is unavailable.
     }
@@ -905,22 +936,33 @@ function bodegsShowPrice(el, amount, cur) {
 </script>
 
 <script>
-/* Pull down to refresh: only the PRODUCTS reload. The banner, Trending Store and categories do not move. */
+/* Pull the home page down to refresh: the BODEGS logo shows above the page and the hexagon spins. */
 (function () {
   var head = document.getElementById("ptrHead");
-  if (!head) return;
-  var grid = document.getElementById("homeProducts");
+  var logoO = head && head.querySelector("b");
+  var wrap = document.createElement("div");
+  wrap.id = "ptrContent";
+  var first = document.querySelector(".welcome-carousel");
+  if (!head || !first) return;
+  first.parentNode.insertBefore(wrap, first);
+  Array.prototype.slice.call(document.body.children).forEach(function (n) {
+    if (n === wrap) return;
+    if (n.matches && (n.matches(".welcome-carousel, .trending-section, section.section"))) wrap.appendChild(n);
+  });
 
-  var TRIGGER = 80, HOLD = 70, MAX = 120;
+  window.bodegsPtrBusy = function () { return busy; };
+  var TRIGGER = 80, HOLD = 96, MAX = 150;
   var startY = 0, startX = 0, dist = 0, tracking = false, locked = "", busy = false;
 
+  var busy0;
   function setDist(d, snap) {
     dist = d;
-    head.classList.toggle("snap", !!snap);
-    head.style.transform = d ? "translateY(" + (d - 80) + "px)" : "";
-    head.style.opacity = d ? Math.min(1, d / 40) : 0;
+    wrap.classList.toggle("snap", !!snap);
+    wrap.style.transform = d ? "translateY(" + d + "px)" : "";
+    head.style.opacity = d ? Math.min(1, d / 50) : 0;
     head.style.setProperty("--ptr-rot", (d * 3.2) + "deg");
   }
+  head.style.opacity = 0;
 
   function overlayOpen() {
     return !!document.getElementById("bodegsSplash") || !!document.querySelector(".age-sheet, [data-modal-open]");
@@ -930,7 +972,7 @@ function bodegsShowPrice(el, amount, cur) {
     if (busy || e.touches.length !== 1 || window.scrollY > 0 || overlayOpen()) { tracking = false; return; }
     startY = e.touches[0].clientY; startX = e.touches[0].clientX;
     tracking = true; locked = "";
-    head.classList.remove("snap");
+    wrap.classList.remove("snap");
   }, { passive: true });
 
   document.addEventListener("touchmove", function (e) {
@@ -945,13 +987,6 @@ function bodegsShowPrice(el, amount, cur) {
     setDist(Math.min(MAX, dy * 0.5), false);
   }, { passive: false });
 
-  function finish() {
-    head.classList.remove("spin");
-    if (grid) grid.style.opacity = "";
-    busy = false;
-    setDist(0, true);
-  }
-
   function end() {
     if (!tracking) return;
     tracking = false;
@@ -960,13 +995,7 @@ function bodegsShowPrice(el, amount, cur) {
       busy = true;
       setDist(HOLD, true);
       head.classList.add("spin");
-      if (grid) { grid.style.transition = "opacity .2s"; grid.style.opacity = ".35"; }
-      var started = Date.now();
-      var job = window.bodegsRefreshProducts ? window.bodegsRefreshProducts() : Promise.resolve();
-      job.catch(function () {}).then(function () {
-        var wait = Math.max(0, 900 - (Date.now() - started));
-        setTimeout(finish, wait);
-      });
+      window.bodegsRefreshHome(function () { busy = false; head.classList.remove("spin"); setDist(0, true); });
     } else {
       setDist(0, true);
     }
@@ -974,6 +1003,15 @@ function bodegsShowPrice(el, amount, cur) {
   document.addEventListener("touchend", end, { passive: true });
   document.addEventListener("touchcancel", end, { passive: true });
 })();
+</script>
+<script>
+document.addEventListener("click", function (e) {
+  var a = e.target.closest && e.target.closest('nav.bottom-nav a[href="index.html"]');
+  if (!a || !window.bodegsRefreshHome) return;
+  e.preventDefault(); e.stopPropagation();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.bodegsRefreshHome();
+}, true);
 </script>
 <script src="nav.js?v=6"></script>
 </body>

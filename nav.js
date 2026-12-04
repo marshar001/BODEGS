@@ -22,6 +22,14 @@
     if (vp && !/viewport-fit/.test(vp.content)) vp.content += ", viewport-fit=cover";
   } catch (e) {}
 
+  /* remember when the app was last open, so the splash shows each time it is reopened */
+  try {
+    var mark = function () { localStorage.setItem("bodegsLastSeen", String(Date.now())); };
+    mark(); setInterval(mark, 10000);
+    document.addEventListener("visibilitychange", mark);
+    window.addEventListener("pagehide", mark);
+  } catch (e) {}
+
   var CSS = [
     "nav.bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;height:64px;padding:0;margin:0 auto;display:block;border-radius:26px;background:var(--deep-green,#173b32);box-shadow:0 12px 30px rgba(0,0,0,.18);max-width:520px;-webkit-tap-highlight-color:transparent}",
     "nav.bottom-nav .bn-wrap{position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:100%;padding:0 6px}",
