@@ -2105,28 +2105,57 @@ body:has(.auth-page) {
   padding: 24px;
 }
 
-.splash-brand h1 {
-  margin: 0;
-  color: #f5f0e7;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(3rem, 12vw, 5rem);
-  font-weight: 400;
-  letter-spacing: -0.045em;
+.splash-logo {
+  position: relative;
+  width: min(72vw, 320px);
+  aspect-ratio: 814 / 152;
+  margin: 0 auto;
   opacity: 0;
-  filter: blur(10px);
-  transform: scale(0.94);
-  animation: bodegsLogoReveal 1.15s ease forwards;
+  animation: bodegsLogoReveal 0.7s ease forwards;
+}
+
+.splash-logo i,
+.splash-logo b {
+  position: absolute;
+  background: #f5f0e7;
+}
+
+.splash-logo i {
+  inset: 0;
+  -webkit-mask: url(bodegs-wordmark.png) center / 100% 100% no-repeat;
+  mask: url(bodegs-wordmark.png) center / 100% 100% no-repeat;
+}
+
+.splash-logo b {
+  left: 14.74%;
+  top: -6.58%;
+  width: 21.13%;
+  aspect-ratio: 1;
+  -webkit-mask: url(bodegs-o.png) center / 100% 100% no-repeat;
+  mask: url(bodegs-o.png) center / 100% 100% no-repeat;
+  animation: splashSpin 0.9s linear infinite;
+}
+
+@keyframes splashSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .splash-brand p {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   color: #f5f0e7;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(1rem, 4vw, 1.35rem);
+  font-size: clamp(0.95rem, 3.8vw, 1.2rem);
   letter-spacing: 0.025em;
   opacity: 0;
   transform: translateY(8px);
-  animation: bodegsTaglineReveal 0.8s ease 0.85s forwards;
+  animation: bodegsTaglineReveal 0.8s ease 0.5s forwards;
+}
+
+/* the splash stays green in dark mode */
+html[data-theme="dark"] .bodegs-splash,
+.bodegs-splash {
+  background: #173b32 !important;
 }
 
 .bodegs-splash.is-closing {
@@ -2138,8 +2167,6 @@ body:has(.auth-page) {
 @keyframes bodegsLogoReveal {
   to {
     opacity: 1;
-    filter: blur(0);
-    transform: scale(1);
   }
 }
 
@@ -2151,7 +2178,8 @@ body:has(.auth-page) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .splash-brand h1,
+  .splash-logo b { animation-duration: 2s; }
+  .splash-logo,
   .splash-brand p {
     animation: none;
     opacity: 1;

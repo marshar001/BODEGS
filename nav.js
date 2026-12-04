@@ -16,6 +16,12 @@
       icon: '<circle cx="12" cy="8.2" r="3.7"></circle><path d="M4.8 20.2c.7-3.6 3.6-5.6 7.2-5.6s6.5 2 7.2 5.6"></path>' }
   ];
 
+  /* let the page reach the screen edges so env(safe-area-inset-bottom) works (iPhone home bar, Android gesture bar) */
+  try {
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp && !/viewport-fit/.test(vp.content)) vp.content += ", viewport-fit=cover";
+  } catch (e) {}
+
   var CSS = [
     "nav.bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;height:64px;padding:0;margin:0 auto;display:block;border-radius:26px;background:var(--deep-green,#173b32);box-shadow:0 12px 30px rgba(0,0,0,.18);max-width:520px;-webkit-tap-highlight-color:transparent}",
     "nav.bottom-nav .bn-wrap{position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:100%;padding:0 6px}",
@@ -29,6 +35,7 @@
     "nav.bottom-nav a.nav-item span.bn-label{display:block;line-height:1.2}",
     "nav.bottom-nav .bn-badge{position:absolute;top:8px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#fff;color:#173b32;font:700 10px/16px Arial,sans-serif;text-align:center}",
     "body:has(#bodegsSplash) nav.bottom-nav{z-index:1000}",
+    "body{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px)) !important}",
     "@media (prefers-reduced-motion:reduce){nav.bottom-nav .bn-pill.go{transition:none}}"
   ].join("\n");
 

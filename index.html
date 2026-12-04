@@ -5,7 +5,7 @@
   <script src="dark.js?v=3"></script>
   <script src="press.js?v=1" defer></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 
   <title>BODEGS</title>
 
@@ -48,7 +48,7 @@
     .wb-look.l1 { right: 38%; height: 74%; bottom: 14px; }
     .wb-look.l2 { right: 21%; height: 88%; bottom: 10px; z-index: 2; }
     .wb-look.l3 { right: 4%; height: 74%; bottom: 14px; }
-    .welcome-carousel { margin-left: 4px; margin-right: 4px; }
+    .welcome-carousel { margin-top: 0; margin-left: 4px; margin-right: 4px; }
     /* styles.css pulls row 2 up by 12px, which covers row 1's labels */
     .categories-row + .categories-row { margin-top: 2px; }
 
@@ -70,18 +70,16 @@
   
     /* ===== pull down to refresh (logo header) ===== */
     html, body { overscroll-behavior-y: contain; }
-    .ptr-head { position: fixed; top: 0; left: 0; right: 0; height: 150px; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 8px; padding-top: 20px; background: var(--cream-light, #f8f5ee); pointer-events: none; }
-    .ptr-logo { position: relative; width: 190px; aspect-ratio: 814 / 152; }
+    .ptr-head { position: fixed; top: 10px; left: 50%; z-index: 9000; width: 150px; height: 56px; margin-left: -75px; display: flex; align-items: center; justify-content: center; border-radius: 28px; background: var(--cream-light, #f8f5ee); box-shadow: 0 6px 20px rgba(0,0,0,.18); pointer-events: none; opacity: 0; transform: translateY(-80px); }
+    .ptr-head.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1), opacity .2s; }
+    .ptr-head p { display: none; }
+    .ptr-logo { position: relative; width: 110px; aspect-ratio: 814 / 152; }
     .ptr-logo i { position: absolute; inset: 0; background: var(--deep-green, #173b32); -webkit-mask: url(bodegs-wordmark.png) center / 100% 100% no-repeat; mask: url(bodegs-wordmark.png) center / 100% 100% no-repeat; }
     .ptr-logo b { position: absolute; left: 14.74%; top: -6.58%; width: 21.13%; aspect-ratio: 1; background: var(--deep-green, #173b32); -webkit-mask: url(bodegs-o.png) center / 100% 100% no-repeat; mask: url(bodegs-o.png) center / 100% 100% no-repeat; transform: rotate(var(--ptr-rot, 0deg)); }
     .ptr-head.spin .ptr-logo b { animation: ptrSpin .9s linear infinite; }
     @keyframes ptrSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .ptr-head p { margin: 0; font: 12px Arial, sans-serif; letter-spacing: .04em; color: var(--muted, #78837d); }
-    [data-theme=dark] .ptr-head { background: #222; }
+    [data-theme=dark] .ptr-head { background: #2c2c2c; }
     [data-theme=dark] .ptr-logo i, [data-theme=dark] .ptr-logo b { background: #e6e6e6; }
-    [data-theme=dark] .ptr-head p { color: #9a9a9a; }
-    #ptrContent { position: relative; z-index: 1; background: var(--cream, #f5f0e7); min-height: 100vh; }
-    #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -98,10 +96,10 @@
     <p>We sell it, you style it.</p>
   </div>
 
-  <div id="bodegsSplash" class="bodegs-splash" aria-label="BODEGS — Style it your way">
+  <div id="bodegsSplash" class="bodegs-splash dk-skip" aria-label="BODEGS — We sell it, you style it.">
     <div class="splash-brand">
-      <h1>BODEGS</h1>
-      <p>Style it your way</p>
+      <div class="splash-logo spin"><i></i><b></b></div>
+      <p>We sell it, you style it.</p>
     </div>
   </div>
   
@@ -775,6 +773,13 @@ function bodegsShowPrice(el, amount, cur) {
         showProducts(status);
         try { showStores(); } catch (error) { console.warn("BODEGS stores:", error); }
       });
+
+      // Pull-to-refresh: reload ONLY the products. Banner, stores and categories stay as they are.
+      window.bodegsRefreshProducts = function () {
+        return window.BODEGS.reload().then(function (status) {
+          if (status === "database") showProducts(status);
+        });
+      };
     })();
   </script>
   
@@ -900,31 +905,22 @@ function bodegsShowPrice(el, amount, cur) {
 </script>
 
 <script>
-/* Pull the home page down to refresh: the BODEGS logo shows above the page and the hexagon spins. */
+/* Pull down to refresh: only the PRODUCTS reload. The banner, Trending Store and categories do not move. */
 (function () {
   var head = document.getElementById("ptrHead");
-  var logoO = head && head.querySelector("b");
-  var wrap = document.createElement("div");
-  wrap.id = "ptrContent";
-  var first = document.querySelector(".welcome-carousel");
-  if (!head || !first) return;
-  first.parentNode.insertBefore(wrap, first);
-  Array.prototype.slice.call(document.body.children).forEach(function (n) {
-    if (n === wrap) return;
-    if (n.matches && (n.matches(".welcome-carousel, .trending-section, section.section"))) wrap.appendChild(n);
-  });
+  if (!head) return;
+  var grid = document.getElementById("homeProducts");
 
-  var TRIGGER = 80, HOLD = 96, MAX = 150;
+  var TRIGGER = 80, HOLD = 70, MAX = 120;
   var startY = 0, startX = 0, dist = 0, tracking = false, locked = "", busy = false;
 
   function setDist(d, snap) {
     dist = d;
-    wrap.classList.toggle("snap", !!snap);
-    wrap.style.transform = d ? "translateY(" + d + "px)" : "";
-    head.style.opacity = d ? Math.min(1, d / 50) : 0;
+    head.classList.toggle("snap", !!snap);
+    head.style.transform = d ? "translateY(" + (d - 80) + "px)" : "";
+    head.style.opacity = d ? Math.min(1, d / 40) : 0;
     head.style.setProperty("--ptr-rot", (d * 3.2) + "deg");
   }
-  head.style.opacity = 0;
 
   function overlayOpen() {
     return !!document.getElementById("bodegsSplash") || !!document.querySelector(".age-sheet, [data-modal-open]");
@@ -934,7 +930,7 @@ function bodegsShowPrice(el, amount, cur) {
     if (busy || e.touches.length !== 1 || window.scrollY > 0 || overlayOpen()) { tracking = false; return; }
     startY = e.touches[0].clientY; startX = e.touches[0].clientX;
     tracking = true; locked = "";
-    wrap.classList.remove("snap");
+    head.classList.remove("snap");
   }, { passive: true });
 
   document.addEventListener("touchmove", function (e) {
@@ -949,6 +945,13 @@ function bodegsShowPrice(el, amount, cur) {
     setDist(Math.min(MAX, dy * 0.5), false);
   }, { passive: false });
 
+  function finish() {
+    head.classList.remove("spin");
+    if (grid) grid.style.opacity = "";
+    busy = false;
+    setDist(0, true);
+  }
+
   function end() {
     if (!tracking) return;
     tracking = false;
@@ -957,7 +960,13 @@ function bodegsShowPrice(el, amount, cur) {
       busy = true;
       setDist(HOLD, true);
       head.classList.add("spin");
-      setTimeout(function () { location.reload(); }, 1100);
+      if (grid) { grid.style.transition = "opacity .2s"; grid.style.opacity = ".35"; }
+      var started = Date.now();
+      var job = window.bodegsRefreshProducts ? window.bodegsRefreshProducts() : Promise.resolve();
+      job.catch(function () {}).then(function () {
+        var wait = Math.max(0, 900 - (Date.now() - started));
+        setTimeout(finish, wait);
+      });
     } else {
       setDist(0, true);
     }

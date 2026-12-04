@@ -172,6 +172,7 @@ function loadProductsFromDatabase() {
 window.BODEGS = {
   products: BODEGS_PRODUCTS,
   ready: loadProductsFromDatabase(),
+  reload: loadProductsFromDatabase,
   getAllProducts,
   getProductById,
   getProductBySlug,
