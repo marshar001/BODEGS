@@ -30,6 +30,25 @@
     window.addEventListener("pagehide", mark);
   } catch (e) {}
 
+  /* back-to-top button on the long browsing pages */
+  try {
+    if (/\/(index\.html|explore\.html|category\.html|store\.html)?$/.test(location.pathname)) {
+      var up = document.createElement("button");
+      up.type = "button"; up.className = "dk-skip"; up.setAttribute("aria-label", "Back to top");
+      up.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+      up.style.cssText = "position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147482000;width:44px;height:44px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:#173b32;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s;-webkit-tap-highlight-color:transparent";
+      up.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+      var vis = false;
+      var onScroll = function () {
+        var show = window.scrollY > 700;
+        if (show === vis) return; vis = show;
+        up.style.opacity = show ? "1" : "0"; up.style.pointerEvents = show ? "auto" : "none"; up.style.transform = show ? "none" : "translateY(10px)";
+      };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      document.body.appendChild(up);
+    }
+  } catch (e) {}
+
   var CSS = [
     "nav.bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;height:64px;padding:0;margin:0 auto;display:block;border-radius:26px;background:var(--deep-green,#173b32);box-shadow:0 12px 30px rgba(0,0,0,.18);max-width:520px;-webkit-tap-highlight-color:transparent}",
     "nav.bottom-nav .bn-wrap{position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:100%;padding:0 6px}",

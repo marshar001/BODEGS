@@ -337,9 +337,11 @@
     const checkoutTotal =
       document.getElementById("checkoutTotal");
 
-    const cartProducts = JSON.parse(
+    // Only the items ticked in the cart are bought; unticked ones stay in the cart.
+    const wholeCart = JSON.parse(
       localStorage.getItem("weraeCart") || "[]"
     );
+    const cartProducts = wholeCart.filter(function (p) { return p.selected !== false; });
 
     if (cartProducts.length === 0) {
 
@@ -597,8 +599,10 @@
               cancelledFlag = !!(res.data && res.data.cancelled);
             } catch (e) { /* handled below */ }
 
-            // The order is saved, so the cart is cleared either way.
-            localStorage.removeItem("weraeCart");
+            // The order is saved, so the bought items leave the cart (unticked items stay).
+            var stay = wholeCart.filter(function (p) { return p.selected === false; });
+            if (stay.length) localStorage.setItem("weraeCart", JSON.stringify(stay));
+            else localStorage.removeItem("weraeCart");
             showPaySuccess(pendingOrder.id, found.data.total, paid ? "paid" : (cancelledFlag ? "cancelled" : "confirming"));
           },
           onCancel: function () {

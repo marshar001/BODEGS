@@ -217,7 +217,8 @@ if (lastProductPage) {
           <label class="cart-product-select">
             <input
               type="checkbox"
-              checked
+              ${product.selected === false ? "" : "checked"}
+              data-index="${index}"
               aria-label="Select ${escapeHTML(product.name)}"
             >
             <span></span>
@@ -288,28 +289,22 @@ if (lastProductPage) {
         const orderSummary = document.createElement("section");
     orderSummary.className = "cart-order-summary";
 
-    const cartSubtotal = cartProducts.reduce((total, product) => {
-  const numericPrice = Number(
-    product.numericPrice ??
-    String(product.price ?? 0).replace(/[^\d.]/g, "")
-  ) || 0;
+    function selectedLines() {
+      return cartProducts.filter(p => p.selected !== false).map(product => ({
+        price: Number(product.numericPrice ?? String(product.price ?? 0).replace(/[^\d.]/g, "")) || 0,
+        quantity: product.quantity || 1
+      }));
+    }
 
-  return total + numericPrice * (product.quantity || 1);
-}, 0);
-
-    const lineList = cartProducts.map(product => ({
-      price: Number(product.numericPrice ?? String(product.price ?? 0).replace(/[^\d.]/g, "")) || 0,
-      quantity: product.quantity || 1
-    }));
-    const sums = window.BODEGSPrice.totals(lineList);
-    const formattedSubtotal = window.BODEGSPrice.money(sums.items);
-
-    orderSummary.innerHTML = `
+    function drawSummary() {
+      const sums = window.BODEGSPrice.totals(selectedLines());
+      const any = cartProducts.some(p => p.selected !== false);
+      orderSummary.innerHTML = `
       <h2>Order Summary</h2>
 
       <div class="cart-summary-row">
         <span>Subtotal</span>
-        <strong>${formattedSubtotal}</strong>
+        <strong>${window.BODEGSPrice.money(sums.items)}</strong>
       </div>
 
       <div class="cart-summary-row">
@@ -327,10 +322,25 @@ if (lastProductPage) {
         <strong>${window.BODEGSPrice.money(sums.total)}</strong>
       </div>
 
-      <button type="button" class="cart-checkout-button" id="cartCheckoutButton">
-  Checkout
+      <button type="button" class="cart-checkout-button" id="cartCheckoutButton" ${any ? "" : "disabled"} style="${any ? "" : "opacity:.45"}">
+  ${any ? "Checkout" : "Select an item to checkout"}
 </button>
     `;
+      const btn = orderSummary.querySelector("#cartCheckoutButton");
+      btn.addEventListener("click", () => {
+        if (any) window.location.href = "checkout.html";
+      });
+    }
+
+    drawSummary();
+
+    document.querySelectorAll(".cart-product-select input").forEach(box => {
+      box.addEventListener("change", () => {
+        cartProducts[Number(box.dataset.index)].selected = box.checked;
+        localStorage.setItem("weraeCart", JSON.stringify(cartProducts));
+        drawSummary();
+      });
+    });
 
     cartItems.appendChild(orderSummary);
   document.querySelectorAll(".cart-quantity-minus").forEach(button => {
@@ -526,13 +536,6 @@ if (lastProductPage) {
 
 }
 
-const cartCheckoutButton =
-  document.getElementById("cartCheckoutButton");
-if (cartCheckoutButton) {
-  cartCheckoutButton.addEventListener("click", () => {
-    window.location.href = "checkout.html";
-  });
-}
   // Prices may have changed since the item was added: refresh once, then show the new totals.
   if (window.BODEGSPrice) { window.BODEGSPrice.syncCart().then(function (changed) { if (changed) { location.reload(); } }); }
 </script>
