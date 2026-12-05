@@ -470,7 +470,20 @@
 
     // Paystack TEST public key. It is safe to show; the secret key never goes in this page.
     const PAYSTACK_PUBLIC_KEY = "pk_test_7931850570204e5adeff382152b45f7f0077cf8e";
-    let pendingOrder = null;
+    // Remember the unpaid order for 30 minutes, so closing the app or losing signal
+    // and coming back pays the SAME order instead of creating a second one.
+    const PENDING_KEY = "bodegsPendingOrder";
+    function loadPending() {
+      try {
+        const v = JSON.parse(localStorage.getItem(PENDING_KEY) || "null");
+        if (v && v.id && v.signature && Date.now() - Number(v.at || 0) < 30 * 60 * 1000) return v;
+      } catch (e) {}
+      return null;
+    }
+    function savePending(v) {
+      try { if (v) localStorage.setItem(PENDING_KEY, JSON.stringify({ id: v.id, signature: v.signature, at: Date.now() })); else localStorage.removeItem(PENDING_KEY); } catch (e) {}
+    }
+    let pendingOrder = loadPending();
 
     // Pay now stays grey until the delivery address is set and the terms are accepted.
     function updatePayState() {
@@ -558,6 +571,7 @@
           }
 
           pendingOrder = { id: orderId, signature: signature };
+          savePending(pendingOrder);
           rememberDelivery(chosen);
 
           // Record the chosen size and colour on the saved order (best effort).
@@ -573,12 +587,21 @@
         }
 
         // The amount always comes from the saved order, never from this phone.
-        const found = await sb.from("orders").select("total").eq("id", pendingOrder.id).single();
+        const found = await sb.from("orders").select("total, payment_status").eq("id", pendingOrder.id).single();
+        if (found.data && /^paid$/i.test(String(found.data.payment_status || ""))) {
+          // This order was already paid (for example the app closed before it could confirm).
+          savePending(null);
+          const left = wholeCart.filter(function (p) { return p.selected === false; });
+          if (left.length) localStorage.setItem("weraeCart", JSON.stringify(left)); else localStorage.removeItem("weraeCart");
+          showPaySuccess(pendingOrder.id, found.data.total, "paid");
+          return;
+        }
         const session = await sb.auth.getSession();
         const email = session && session.data && session.data.session && session.data.session.user.email;
         if (found.error || !found.data || !email) throw new Error("order lookup failed");
 
-        const reference = "BDG-" + String(pendingOrder.id).replace(/-/g, "").slice(0, 20) + "-" + Date.now();
+        // One fixed reference per order: Paystack refuses to charge the same reference twice.
+        const reference = "BDG-" + String(pendingOrder.id).replace(/-/g, "").slice(0, 20) + "-1";
         checkoutMessage.textContent = "Opening payment...";
 
         new PaystackPop().newTransaction({
@@ -599,6 +622,7 @@
               cancelledFlag = !!(res.data && res.data.cancelled);
             } catch (e) { /* handled below */ }
 
+            savePending(null);
             // The order is saved, so the bought items leave the cart (unticked items stay).
             var stay = wholeCart.filter(function (p) { return p.selected === false; });
             if (stay.length) localStorage.setItem("weraeCart", JSON.stringify(stay));
