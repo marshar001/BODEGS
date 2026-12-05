@@ -658,11 +658,20 @@ function bodegsShowPrice(el, amount, cur) {
         container.textContent = "";
 
         if (!window.BODEGS.getAllProducts().length) {
-          const note = document.createElement("p");
-          note.style.cssText = "column-span:all;padding:40px 20px;text-align:center;color:#6b6b6b;font-size:14px;line-height:1.5";
-          note.textContent = status === "database"
-            ? "No products yet. New items from our sellers will show up here."
-            : "Could not load products. Check your internet connection and refresh.";
+          const note = document.createElement("div");
+          note.style.cssText = "column-span:all;padding:48px 20px;text-align:center;color:var(--ink, #173b32);display:flex;flex-direction:column;align-items:center";
+          if (status === "database") {
+            note.innerHTML = '<p style="margin:0;font-size:14px;line-height:1.5;opacity:.7">No products yet. New items from our sellers will show up here.</p>';
+          } else {
+            note.innerHTML =
+              '<svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="opacity:.85"><path d="M17.5 19H9a7 7 0 0 1-1.6-13.8M10.5 5.3A6 6 0 0 1 17.5 10h.5a4.5 4.5 0 0 1 2.6 8.2"/><path d="M3 3l18 18"/></svg>' +
+              '<h3 style="margin:18px 0 6px;font-size:19px">Looks like you\u2019re offline!</h3>' +
+              '<p style="margin:0 0 20px;font-size:14px;line-height:1.5;opacity:.75;max-width:260px">You\u2019ll see more styles when you\u2019re back on the internet.</p>' +
+              '<button type="button" style="border:0;border-radius:24px;padding:11px 26px;font-size:14px;font-weight:700;background:#173b32;color:#fff">Try again</button>';
+            note.querySelector("button").addEventListener("click", function () {
+              if (window.bodegsRefreshHome) window.bodegsRefreshHome();
+            });
+          }
           container.appendChild(note);
           return;
         }
@@ -802,6 +811,10 @@ function bodegsShowPrice(el, amount, cur) {
       }
       window.bodegsGridSkeleton = gridSkeleton;
 
+      window.addEventListener("online", function () {
+        if (!window.BODEGS.getAllProducts().length && window.bodegsRefreshHome) window.bodegsRefreshHome();
+      });
+
       var refreshing = false;
       window.bodegsRefreshHome = function (done) {
         if (refreshing) return;
@@ -815,8 +828,7 @@ function bodegsShowPrice(el, amount, cur) {
         var guard = new Promise(function (r) { setTimeout(function () { r("timeout"); }, 8000); });
         Promise.race([job, guard]).catch(function () { return "fallback"; }).then(function (status) {
           setTimeout(function () {
-            if (status === "database") showProducts(status);
-            else container.innerHTML = kept;
+            showProducts(status === "database" ? status : "offline");
             refreshing = false;
             if (done) done();
           }, Math.max(0, 900 - (Date.now() - started)));

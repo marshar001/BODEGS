@@ -49,36 +49,6 @@
     }
   } catch (e) {}
 
-  /* offline screen: shown when the phone loses its internet connection */
-  try {
-    var offBox = null;
-    var showOffline = function () {
-      if (offBox) return;
-      var dark = document.documentElement.getAttribute("data-theme") === "dark";
-      offBox = document.createElement("div");
-      offBox.className = "dk-skip";
-      offBox.setAttribute("role", "alert");
-      offBox.style.cssText = "position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;font-family:Arial,sans-serif;background:" + (dark ? "#1b1b1b" : "#f5f0e7") + ";color:" + (dark ? "#f1f1f1" : "#173b32");
-      offBox.innerHTML =
-        '<svg viewBox="0 0 24 24" width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 0 1-1.6-13.8M10.5 5.3A6 6 0 0 1 17.5 10h.5a4.5 4.5 0 0 1 2.6 8.2"/><path d="M3 3l18 18"/></svg>' +
-        '<h2 style="margin:22px 0 8px;font-size:22px">Looks like you\u2019re offline!</h2>' +
-        '<p style="margin:0 0 24px;font-size:15px;line-height:1.5;opacity:.8;max-width:280px">You\u2019ll see more styles when you\u2019re back on the internet.</p>' +
-        '<button type="button" style="border:0;border-radius:24px;padding:12px 28px;font-size:15px;font-weight:700;background:#173b32;color:#fff">Try again</button>';
-      offBox.querySelector("button").addEventListener("click", function () {
-        if (navigator.onLine) location.reload();
-      });
-      document.body.appendChild(offBox);
-    };
-    var hideOffline = function () {
-      if (!offBox) return;
-      offBox.remove(); offBox = null;
-      location.reload();
-    };
-    window.addEventListener("offline", showOffline);
-    window.addEventListener("online", hideOffline);
-    if (!navigator.onLine) showOffline();
-  } catch (e) {}
-
   var CSS = [
     "nav.bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;height:64px;padding:0;margin:0 auto;display:block;border-radius:26px;background:var(--deep-green,#173b32);box-shadow:0 12px 30px rgba(0,0,0,.18);max-width:520px;-webkit-tap-highlight-color:transparent}",
     "nav.bottom-nav .bn-wrap{position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:100%;padding:0 6px}",
