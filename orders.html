@@ -1728,9 +1728,28 @@
       }
     });
 
-    async function loadMyOrders() {
-      ordersList.innerHTML =
-        '<div class="orders-message">Loading your orders...</div>';
+    // Show the latest 20 orders first; "Load more orders" adds 20 each time.
+    let ordersLimit = 20;
+    let moreBox = null;
+    function updateMoreButton(hasMore) {
+      if (!moreBox) {
+        moreBox = document.createElement("div");
+        moreBox.style.cssText = "text-align:center;padding:14px 16px 28px";
+        moreBox.innerHTML = '<button type="button" style="border:0;border-radius:24px;padding:12px 26px;font-size:14px;font-weight:700;background:#173b32;color:#fff">Load more orders</button>';
+        moreBox.querySelector("button").addEventListener("click", function () {
+          ordersLimit += 20;
+          loadMyOrders(true);
+        });
+        ordersList.parentNode.insertBefore(moreBox, ordersList.nextSibling);
+      }
+      moreBox.hidden = !hasMore;
+    }
+
+    async function loadMyOrders(quiet) {
+      if (quiet !== true) {
+        ordersList.innerHTML =
+          '<div class="orders-message">Loading your orders...</div>';
+      }
 
       const user = await requireLogin();
       if (!user) return;
@@ -1738,7 +1757,7 @@
       const orderCols =
         "id, status, payment_status, total, created_at, customer_name, phone, delivery_address, city, cancel_fee, refund_amount, " +
         "order_items(id, qty, price_at_purchase, product_name, product_image, size, color, shipped_at, delivered_at, hub_received_at, dispatched_at)";
-      const loadOrders = cols => sb.from("orders").select(cols).eq("user_id", user.id).order("created_at", { ascending: false });
+      const loadOrders = cols => sb.from("orders").select(cols).eq("user_id", user.id).order("created_at", { ascending: false }).limit(ordersLimit);
       // Ask for the service fee too; if the database does not have it yet, quietly use the older columns.
       let { data, error } = await loadOrders(orderCols.replace("refund_amount, ", "refund_amount, items_total, service_fee, "));
       if (error) { ({ data, error } = await loadOrders(orderCols)); }
@@ -1749,6 +1768,8 @@
           'Please check your connection and try again.</div>';
         return;
       }
+
+      updateMoreButton(Array.isArray(data) && data.length >= ordersLimit);
 
       reportStatus = {};
       try {
