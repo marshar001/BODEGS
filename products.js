@@ -123,8 +123,39 @@ function fromDatabaseRow(row) {
 
 /* Load products from the database. Never rejects: resolves "database" when the
    products loaded, or "fallback" when they could not be reached. */
-function loadProductsFromDatabase() {
-  const TIMEOUT_MS = 6000;
+const PRODUCTS_CACHE_KEY = "bodegsProductsCache";
+const PRODUCTS_CACHE_MS = 2 * 60 * 1000;
+
+function readProductsCache() {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(PRODUCTS_CACHE_KEY) || "null");
+    if (v && Array.isArray(v.rows) && Date.now() - Number(v.t || 0) < PRODUCTS_CACHE_MS) return v.rows;
+  } catch (e) {}
+  return null;
+}
+
+function writeProductsCache(rows) {
+  try { sessionStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify({ t: Date.now(), rows: rows })); } catch (e) {}
+}
+
+/* Normal page loads reuse products fetched in the last 2 minutes (fast, light on
+   the server). Pull-to-refresh and "Try again" always ask the database (force). */
+function loadProductsFromDatabase(force) {
+  if (!force) {
+    const cached = readProductsCache();
+    if (cached) {
+      BODEGS_PRODUCTS.splice(0, BODEGS_PRODUCTS.length, ...cached.map(fromDatabaseRow));
+      return Promise.resolve("database");
+    }
+  }
+  // One quick retry helps on slow or dropping mobile networks.
+  return fetchProductsFromDatabase().then(status =>
+    status === "fallback" ? fetchProductsFromDatabase() : status
+  );
+}
+
+function fetchProductsFromDatabase() {
+  const TIMEOUT_MS = 12000;
 
   if (typeof sb === "undefined") {
     return Promise.resolve("fallback");
@@ -156,6 +187,7 @@ function loadProductsFromDatabase() {
         BODEGS_PRODUCTS.length,
         ...result.data.map(fromDatabaseRow)
       );
+      writeProductsCache(result.data);
       return "database";
     });
 
@@ -171,8 +203,8 @@ function loadProductsFromDatabase() {
 
 window.BODEGS = {
   products: BODEGS_PRODUCTS,
-  ready: loadProductsFromDatabase(),
-  reload: loadProductsFromDatabase,
+  ready: loadProductsFromDatabase(false),
+  reload: function () { return loadProductsFromDatabase(true); },
   getAllProducts,
   getProductById,
   getProductBySlug,

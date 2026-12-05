@@ -89,7 +89,7 @@
 <link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
-<script src="products.js?v=20261033"></script>
+<script src="products.js?v=20261034"></script>
 </head>
 
 <body>
@@ -710,7 +710,16 @@ function bodegsShowPrice(el, amount, cur) {
           const t = mixed[i]; mixed[i] = mixed[j]; mixed[j] = t;
         }
 
-        mixed.forEach(function (product) {
+        // Draw 24 cards first, then more as the person scrolls (lighter on slow phones).
+        const BATCH = 24;
+        let shown = 0;
+        const oldSentinel = document.getElementById("homeMore");
+        if (oldSentinel) oldSentinel.remove();
+
+        function addBatch() {
+        const slice = mixed.slice(shown, shown + BATCH);
+        shown += slice.length;
+        slice.forEach(function (product) {
           const card = document.createElement("a");
           card.className = "product-card";
           card.href =
@@ -753,6 +762,24 @@ function bodegsShowPrice(el, amount, cur) {
 
           container.appendChild(card);
         });
+        }
+
+        addBatch();
+
+        if (shown < mixed.length && "IntersectionObserver" in window) {
+          const sentinel = document.createElement("div");
+          sentinel.id = "homeMore";
+          sentinel.style.cssText = "height:1px";
+          container.parentNode.insertBefore(sentinel, container.nextSibling);
+          const io = new IntersectionObserver(function (entries) {
+            if (!entries[0].isIntersecting) return;
+            addBatch();
+            if (shown >= mixed.length) { io.disconnect(); sentinel.remove(); }
+          }, { rootMargin: "800px" });
+          io.observe(sentinel);
+        } else {
+          while (shown < mixed.length) addBatch();
+        }
       }
 
       // Trending Store: real boutiques that have live products, busiest first.
