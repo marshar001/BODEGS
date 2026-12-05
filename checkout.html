@@ -614,13 +614,23 @@
           onSuccess: async function () {
             checkoutMessage.textContent = "Confirming your payment...";
             let paid = false, cancelledFlag = false;
-            try {
-              const res = await sb.functions.invoke("verify-payment", {
-                body: { reference: reference, order_id: pendingOrder.id }
-              });
-              paid = !!(res.data && res.data.paid);
-              cancelledFlag = !!(res.data && res.data.cancelled);
-            } catch (e) { /* handled below */ }
+            // Ask BODEGS to confirm the payment. If the answer is slow or fails, try again
+            // after 3, 6 and 12 seconds (not endlessly). The payment is safe either way:
+            // Paystack also tells BODEGS directly.
+            const waits = [0, 3000, 6000, 12000];
+            for (let attempt = 0; attempt < waits.length && !paid && !cancelledFlag; attempt++) {
+              if (waits[attempt]) await new Promise(function (r) { setTimeout(r, waits[attempt]); });
+              try {
+                const res = await sb.functions.invoke("verify-payment", {
+                  body: { reference: reference, order_id: pendingOrder.id }
+                });
+                paid = !!(res.data && res.data.paid);
+                cancelledFlag = !!(res.data && res.data.cancelled);
+              } catch (e) { /* try again */ }
+              if (attempt === 1 && !paid && !cancelledFlag) {
+                checkoutMessage.textContent = "Still confirming your payment. Please keep this page open...";
+              }
+            }
 
             savePending(null);
             // The order is saved, so the bought items leave the cart (unticked items stay).
