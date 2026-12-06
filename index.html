@@ -700,7 +700,23 @@ function bodegsShowPrice(el, amount, cur) {
       document.addEventListener("visibilitychange", function () { if (!document.hidden) checkOffline(); });
       setTimeout(checkOffline, 800);
 
-      function showProducts(status) {
+      // True when the person is coming BACK from a product / store / category page (or used the browser back button).
+      function cameBack() {
+        try {
+          const nav = performance.getEntriesByType("navigation")[0];
+          if (nav && nav.type === "back_forward") return true;
+          return /\/(product|store|category)\.html/.test(document.referrer || "") && document.referrer.indexOf(location.origin) === 0;
+        } catch (e) { return false; }
+      }
+      if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      let lastSave = 0;
+      window.addEventListener("scroll", function () {
+        const n = Date.now();
+        if (n - lastSave > 400 && window.bodegsSaveHome) { lastSave = n; window.bodegsSaveHome(); }
+      }, { passive: true });
+      window.addEventListener("pagehide", function () { if (window.bodegsSaveHome) window.bodegsSaveHome(); });
+
+      function showProducts(status, fresh) {
         container.textContent = "";
         if (navigator.onLine === false) { container.appendChild(offlineNote()); return; }
 
@@ -710,11 +726,29 @@ function bodegsShowPrice(el, amount, cur) {
           return;
         }
 
-        // Mix the products every time the home page loads or is refreshed
-        const mixed = window.BODEGS.getAllProducts().slice();
-        for (let i = mixed.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          const t = mixed[i]; mixed[i] = mixed[j]; mixed[j] = t;
+        // Remember the order, how many cards were drawn and where the person was, so coming back
+        // from a product page shows the SAME cards in the SAME place. A new mix happens only on refresh / Home tap / a fresh open.
+        const STATE_KEY = "bodegsHomeState";
+        const all = window.BODEGS.getAllProducts();
+        let saved = null;
+        if (!fresh && cameBack()) {
+          try { saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || "null"); } catch (e) { saved = null; }
+          if (saved && (!saved.ids || !saved.ids.length || Date.now() - (saved.t || 0) > 30 * 60 * 1000)) saved = null;
+        }
+
+        let mixed;
+        if (saved) {
+          const byId = {};
+          all.forEach(function (pr) { byId[pr.id] = pr; });
+          mixed = [];
+          saved.ids.forEach(function (id) { if (byId[id]) { mixed.push(byId[id]); delete byId[id]; } });
+          Object.keys(byId).forEach(function (id) { mixed.push(byId[id]); });   // new products go to the end
+        } else {
+          mixed = all.slice();
+          for (let i = mixed.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const t = mixed[i]; mixed[i] = mixed[j]; mixed[j] = t;
+          }
         }
 
         // Draw 24 cards first, then more as the person scrolls (lighter on slow phones).
@@ -722,6 +756,16 @@ function bodegsShowPrice(el, amount, cur) {
         let shown = 0;
         const oldSentinel = document.getElementById("homeMore");
         if (oldSentinel) oldSentinel.remove();
+
+        function saveState() {
+          try {
+            sessionStorage.setItem(STATE_KEY, JSON.stringify({
+              ids: mixed.map(function (pr) { return pr.id; }), shown: shown,
+              y: window.scrollY || 0, t: Date.now()
+            }));
+          } catch (e) {}
+        }
+        window.bodegsSaveHome = saveState;
 
         function addBatch() {
         const slice = mixed.slice(shown, shown + BATCH);
@@ -771,7 +815,16 @@ function bodegsShowPrice(el, amount, cur) {
         });
         }
 
+
         addBatch();
+        if (saved) { while (shown < Math.min(saved.shown || 0, mixed.length)) addBatch(); }
+        saveState();
+        if (saved && saved.y) {
+          const y = saved.y;
+          window.scrollTo(0, y);
+          requestAnimationFrame(function () { window.scrollTo(0, y); });
+          setTimeout(function () { window.scrollTo(0, y); }, 250);
+        }
 
         if (shown < mixed.length && "IntersectionObserver" in window) {
           const sentinel = document.createElement("div");
@@ -781,6 +834,7 @@ function bodegsShowPrice(el, amount, cur) {
           const io = new IntersectionObserver(function (entries) {
             if (!entries[0].isIntersecting) return;
             addBatch();
+            saveState();
             if (shown >= mixed.length) { io.disconnect(); sentinel.remove(); }
           }, { rootMargin: "800px" });
           io.observe(sentinel);
@@ -885,7 +939,7 @@ function bodegsShowPrice(el, amount, cur) {
         var guard = new Promise(function (r) { setTimeout(function () { r("timeout"); }, 8000); });
         Promise.race([job, guard]).catch(function () { return "fallback"; }).then(function (status) {
           setTimeout(function () {
-            showProducts(status === "database" ? status : "offline");
+            showProducts(status === "database" ? status : "offline", true);
             refreshing = false;
             if (done) done();
           }, Math.max(0, 900 - (Date.now() - started)));
