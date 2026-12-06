@@ -247,6 +247,7 @@
           if (bc) rec.d.push(["border-" + sides[s] + "-color", bc]);
         }
       }
+      try { if (el.matches(".trending-section,section.cat-panel")) { for (var q = 0; q < 4; q++) rec.d.push(["border-" + sides[q] + "-color", "#454545"]); } } catch (e) {}
       var bs = cs.boxShadow;
       if (bs && bs !== "none") {
         if (bs.indexOf("inset") > -1) {
