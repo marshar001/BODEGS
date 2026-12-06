@@ -102,7 +102,7 @@
     #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
-<script>try{if(history.state&&history.state.bodegsHome){var d=document.documentElement;d.classList.add("bodegs-restoring");var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.classList.remove("bodegs-restoring")},2500)}}catch(e){}</script>
+<script>try{if(history.state&&history.state.bodegsHome){var d=document.documentElement;d.classList.add("bodegs-restoring");var lk=document.createElement("link");lk.rel="expect";lk.href="#bdgReady";lk.setAttribute("blocking","render");document.head.appendChild(lk);var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.classList.remove("bodegs-restoring")},2500)}}catch(e){}</script>
 <script>try{if(Date.now()-Number(localStorage.getItem("bodegsLastSeen")||0)<60000){document.write('<style>#bodegsSplash,#bodegsSkeleton{display:none!important}</style>')}}catch(e){}</script>
 <link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1184,5 +1184,6 @@ document.addEventListener("click", function (e) {
 }, true);
 </script>
 <script src="nav.js?v=6"></script>
+<div id="bdgReady"></div>
 </body>
 </html>
