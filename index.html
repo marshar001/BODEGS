@@ -101,7 +101,7 @@
     #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
-<script>try{if(history.state&&history.state.bodegsHome){var d=document.documentElement;d.className+=" bodegs-restoring";var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.className=d.className.replace(" bodegs-restoring","")},2500)}}catch(e){}</script>
+<script>try{if(history.state&&history.state.bodegsHome){var d=document.documentElement;d.classList.add("bodegs-restoring");var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.classList.remove("bodegs-restoring")},2500)}}catch(e){}</script>
 <script>try{if(Date.now()-Number(localStorage.getItem("bodegsLastSeen")||0)<60000){document.write('<style>#bodegsSplash,#bodegsSkeleton{display:none!important}</style>')}}catch(e){}</script>
 <link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -832,8 +832,7 @@ function bodegsShowPrice(el, amount, cur) {
         }
         // Back from a product: the page stayed hidden until the old place was restored, so reveal it now.
         setTimeout(function () {
-          const d = document.documentElement;
-          d.className = d.className.replace(" bodegs-restoring", "");
+          document.documentElement.classList.remove("bodegs-restoring");
         }, saved ? 120 : 0);
 
         if (shown < mixed.length && "IntersectionObserver" in window) {
