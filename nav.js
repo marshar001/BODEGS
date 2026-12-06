@@ -61,6 +61,7 @@
     "nav.bottom-nav a.nav-item svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
     "nav.bottom-nav a.nav-item span.bn-label{display:block;line-height:1.2}",
     "nav.bottom-nav .bn-badge{position:absolute;top:8px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#fff;color:#173b32;font:700 10px/16px Arial,sans-serif;text-align:center}",
+    "html,body{overflow-x:clip}",
     "body:has(#bodegsSplash) nav.bottom-nav{z-index:1000}",
     "body:has(#bodegsSplash) #bodegsUp{display:none !important}",
     "body{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px)) !important}",

@@ -328,6 +328,8 @@
     }
 
     /* ---- fixed top, compact cards ---- */
+    /* nothing may be wider than the screen: a too-wide page makes Chrome widen the view and the bottom bar slips sideways */
+    html, body { overflow-x: clip; max-width: 100%; }
     .orders-top {
       position: sticky;
       top: 0;
@@ -1828,7 +1830,7 @@
     loadMyOrders();
   </script>
 
-<script src="nav.js?v=7"></script>
+<script src="nav.js?v=8"></script>
 </body>
   </html>
   
