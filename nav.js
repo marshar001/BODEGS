@@ -34,7 +34,7 @@
   try {
     if (/\/(index\.html|explore\.html|category\.html|store\.html)?$/.test(location.pathname)) {
       var up = document.createElement("button");
-      up.type = "button"; up.className = "dk-skip"; up.setAttribute("aria-label", "Back to top");
+      up.type = "button"; up.id = "bodegsUp"; up.className = "dk-skip"; up.setAttribute("aria-label", "Back to top");
       up.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
       up.style.cssText = "position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147482000;width:44px;height:44px;border-radius:50%;border:0;padding:0;display:flex;align-items:center;justify-content:center;background:#173b32;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .2s,transform .2s;-webkit-tap-highlight-color:transparent";
       up.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
@@ -62,6 +62,7 @@
     "nav.bottom-nav a.nav-item span.bn-label{display:block;line-height:1.2}",
     "nav.bottom-nav .bn-badge{position:absolute;top:8px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#fff;color:#173b32;font:700 10px/16px Arial,sans-serif;text-align:center}",
     "body:has(#bodegsSplash) nav.bottom-nav{z-index:1000}",
+    "body:has(#bodegsSplash) #bodegsUp{display:none !important}",
     "body{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px)) !important}",
     "@media (prefers-reduced-motion:reduce){nav.bottom-nav .bn-pill.go{transition:none}}"
   ].join("\n");
