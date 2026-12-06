@@ -715,7 +715,11 @@ function bodegsShowPrice(el, amount, cur) {
         const n = Date.now();
         if (n - lastSave > 400 && window.bodegsSaveHome) { lastSave = n; window.bodegsSaveHome(); }
       }, { passive: true });
-      window.addEventListener("pagehide", function () { if (window.bodegsSaveHome) window.bodegsSaveHome(); });
+      window.addEventListener("pagehide", function () { if (window.bodegsSaveHome) window.bodegsSaveHome(true); });
+      document.addEventListener("visibilitychange", function () { if (document.hidden && window.bodegsSaveHome) window.bodegsSaveHome(true); });
+      document.addEventListener("pointerdown", function (e) {
+        if (e.target.closest && e.target.closest(".product-card") && window.bodegsSaveHome) window.bodegsSaveHome(true);
+      }, true);
 
       function showProducts(status, fresh) {
         container.textContent = "";
@@ -762,11 +766,28 @@ function bodegsShowPrice(el, amount, cur) {
         const oldSentinel = document.getElementById("homeMore");
         if (oldSentinel) oldSentinel.remove();
 
-        function saveState() {
+        let ratios = {}, ratiosDirty = false;
+        try { ratios = JSON.parse(localStorage.getItem("bodegsImgRatios") || "{}") || {}; } catch (e) { ratios = {}; }
+        function saveRatios() {
+          if (!ratiosDirty) return;
+          ratiosDirty = false;
+          try { localStorage.setItem("bodegsImgRatios", JSON.stringify(ratios)); } catch (e) {}
+        }
+        setInterval(saveRatios, 2000);
+        window.addEventListener("pagehide", saveRatios);
+
+        function saveState(withHeights) {
           const st = {
             ids: mixed.map(function (pr) { return pr.id; }), shown: shown,
             y: window.scrollY || 0, t: Date.now()
           };
+          // Exact height of every card, so on the way back each card is the same size at once,
+          // before its picture loads. That is what lets the page return to the exact spot instantly.
+          if (withHeights) {
+            const h = {};
+            container.querySelectorAll(".product-card[data-pid]").forEach(function (c) { h[c.dataset.pid] = c.offsetHeight; });
+            st.h = h;
+          } else if (saved && saved.h) { st.h = saved.h; }
           try { sessionStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) {}
           try { history.replaceState(Object.assign({}, history.state || {}, { bodegsHome: st }), ""); } catch (e) {}
         }
@@ -778,6 +799,8 @@ function bodegsShowPrice(el, amount, cur) {
         slice.forEach(function (product) {
           const card = document.createElement("a");
           card.className = "product-card";
+          card.dataset.pid = product.id;
+          if (saved && saved.h && saved.h[product.id]) { card.style.height = saved.h[product.id] + "px"; card.dataset.fixedH = "1"; }
           card.href =
             "product.html?id=" + encodeURIComponent(product.id);
 
@@ -786,6 +809,14 @@ function bodegsShowPrice(el, amount, cur) {
 
           if (product.images && product.images.length) {
             const image = document.createElement("img");
+            // Remember each picture's shape so a card has the same height before its picture has loaded
+            // (this stops the page jumping when you come back from a product).
+            if (ratios[product.id]) imageWrap.style.aspectRatio = String(ratios[product.id]);
+            image.addEventListener("load", function () {
+              if (!image.naturalWidth || !image.naturalHeight) return;
+              const r = Math.round(image.naturalWidth / image.naturalHeight * 1000) / 1000;
+              if (ratios[product.id] !== r) { ratios[product.id] = r; ratiosDirty = true; }
+            });
             image.src = product.images[0];
             image.alt = product.name;
             image.loading = "lazy";
@@ -824,16 +855,29 @@ function bodegsShowPrice(el, amount, cur) {
         addBatch();
         if (saved) { while (shown < Math.min(saved.shown || 0, mixed.length)) addBatch(); }
         saveState();
+        // Put the person back exactly where they were, at once (card sizes are already known, so no waiting).
+        const jumpTo = function (yy) { window.scrollTo({ top: yy, left: 0, behavior: "instant" }); };
+        const reveal = function () { document.documentElement.classList.remove("bodegs-restoring"); };
         if (saved && saved.y) {
           const y = saved.y;
-          window.scrollTo(0, y);
-          requestAnimationFrame(function () { window.scrollTo(0, y); });
-          setTimeout(function () { window.scrollTo(0, y); }, 250);
+          jumpTo(y);
+          if (Math.abs((window.scrollY || 0) - y) < 2) {
+            reveal();
+          } else {
+            let tries = 0;
+            const timer = setInterval(function () {
+              tries++;
+              jumpTo(y);
+              if (Math.abs((window.scrollY || 0) - y) < 2 || tries > 8) { clearInterval(timer); reveal(); }
+            }, 50);
+          }
+          // later, let the cards size themselves normally again
+          setTimeout(function () {
+            container.querySelectorAll('.product-card[data-fixed-h]').forEach(function (c) { c.style.height = ""; c.removeAttribute("data-fixed-h"); });
+          }, 4000);
+        } else {
+          reveal();
         }
-        // Back from a product: the page stayed hidden until the old place was restored, so reveal it now.
-        setTimeout(function () {
-          document.documentElement.classList.remove("bodegs-restoring");
-        }, saved ? 120 : 0);
 
         if (shown < mixed.length && "IntersectionObserver" in window) {
           const sentinel = document.createElement("div");
