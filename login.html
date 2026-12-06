@@ -15,6 +15,10 @@
     .brand { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 26px; }
     .brand i { width: 46px; height: 46px; border-radius: 15px; background: var(--brand); color: #fff; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-weight: 700; font-size: 23px; font-style: normal; box-shadow: 0 8px 18px rgba(0,0,0,.18); }
     .brand b { display: block; font-family: Georgia, serif; font-size: 22px; letter-spacing: .1em; line-height: 1; }
+    .brand img { height: 34px; width: auto; max-width: 78vw; display: block; }
+    .brand .lg-d { display: none; }
+    [data-theme=dark] .brand .lg-l { display: none; }
+    [data-theme=dark] .brand .lg-d { display: block; }
     .brand small { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: .24em; color: var(--muted); }
     h1 { margin: 0 0 8px; text-align: center; font-family: Georgia, "Times New Roman", serif; font-size: 34px; line-height: 1.12; }
     .sub { margin: 0 auto 24px; max-width: 320px; text-align: center; color: var(--muted); font-size: 15.5px; line-height: 1.45; }
@@ -56,7 +60,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><i>B</i><div><b>BODEGS</b></div></div>
+  <div class="brand"><img class="lg-l" src="bodegs-logo.png" alt="BODEGS"><img class="lg-d" src="bodegs-logo-white.png" alt="BODEGS"></div>
   <h1 id="title">Welcome back</h1>
   <p class="sub" id="sub">Please enter your details to login.</p>
   <div class="card">

@@ -1492,7 +1492,7 @@
           const g = el("div", { class: "st-group" });
           rows.forEach(function (r) {
             const b = el("button", { class: "st-row" + (r[2] ? " danger" : ""), type: "button" });
-            b.innerHTML = "<span></span>" + (r[2] ? "" : chev);
+            b.innerHTML = "<span></span>" + chev;
             b.querySelector("span").textContent = r[0];
             b.addEventListener("click", r[1]);
             g.appendChild(b);
@@ -1507,8 +1507,8 @@
           ["About BODEGS", aboutSheet],
           ["Manage Cookies", cookiesSheet]
         ]);
-        group([["Log out", confirmedSignOut]]);
-        group([["Delete account", confirmedDelete, true]]);
+        group([["Delete account", confirmedDelete]]);
+        group([["Log out", confirmedSignOut, true]]);
       })();
 
       document.getElementById("gearBtn").addEventListener("click", openSettings);
