@@ -75,6 +75,16 @@
     return box;
   };
 
+  /* A page restored from the phone's back/forward cache keeps the OLD theme's colours.
+     If the saved choice changed while it was away, reload so the border, shadow and colours match. */
+  window.addEventListener("pageshow", function (e) {
+    var now = "auto";
+    try { now = localStorage.getItem(KEY) || "auto"; } catch (x) {}
+    if (now !== "light" && now !== "dark") now = "auto";
+    var nowDark = now === "dark" || (now === "auto" && mq && mq.matches);
+    if (e.persisted && nowDark !== isDark) location.reload();
+  });
+
   if (!isDark) return;
 
   var PAGE = "#1b1b1b", CARD = "#2c2c2c", CHIP = "#373737";
