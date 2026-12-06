@@ -766,16 +766,6 @@ function bodegsShowPrice(el, amount, cur) {
         const oldSentinel = document.getElementById("homeMore");
         if (oldSentinel) oldSentinel.remove();
 
-        let ratios = {}, ratiosDirty = false;
-        try { ratios = JSON.parse(localStorage.getItem("bodegsImgRatios") || "{}") || {}; } catch (e) { ratios = {}; }
-        function saveRatios() {
-          if (!ratiosDirty) return;
-          ratiosDirty = false;
-          try { localStorage.setItem("bodegsImgRatios", JSON.stringify(ratios)); } catch (e) {}
-        }
-        setInterval(saveRatios, 2000);
-        window.addEventListener("pagehide", saveRatios);
-
         function saveState(withHeights) {
           const st = {
             ids: mixed.map(function (pr) { return pr.id; }), shown: shown,
@@ -809,14 +799,6 @@ function bodegsShowPrice(el, amount, cur) {
 
           if (product.images && product.images.length) {
             const image = document.createElement("img");
-            // Remember each picture's shape so a card has the same height before its picture has loaded
-            // (this stops the page jumping when you come back from a product).
-            if (ratios[product.id]) imageWrap.style.aspectRatio = String(ratios[product.id]);
-            image.addEventListener("load", function () {
-              if (!image.naturalWidth || !image.naturalHeight) return;
-              const r = Math.round(image.naturalWidth / image.naturalHeight * 1000) / 1000;
-              if (ratios[product.id] !== r) { ratios[product.id] = r; ratiosDirty = true; }
-            });
             image.src = product.images[0];
             image.alt = product.name;
             image.loading = "lazy";
