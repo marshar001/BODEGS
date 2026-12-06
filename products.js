@@ -129,7 +129,12 @@ const PRODUCTS_CACHE_MS = 2 * 60 * 1000;
 function readProductsCache() {
   try {
     const v = JSON.parse(sessionStorage.getItem(PRODUCTS_CACHE_KEY) || "null");
-    if (v && Array.isArray(v.rows) && Date.now() - Number(v.t || 0) < PRODUCTS_CACHE_MS) return v.rows;
+    /* Coming BACK to Home (browser history carries a saved spot): use the saved products even if older,
+       so the page appears at once instead of waiting for the network. */
+    let back = false;
+    try { back = !!(history.state && history.state.bodegsHome); } catch (e) {}
+    const maxAge = back ? 30 * 60 * 1000 : PRODUCTS_CACHE_MS;
+    if (v && Array.isArray(v.rows) && Date.now() - Number(v.t || 0) < maxAge) return v.rows;
   } catch (e) {}
   return null;
 }
