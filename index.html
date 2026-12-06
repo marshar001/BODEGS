@@ -101,6 +101,7 @@
     #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
+<script>try{if(history.state&&history.state.bodegsHome){var d=document.documentElement;d.className+=" bodegs-restoring";var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.className=d.className.replace(" bodegs-restoring","")},2500)}}catch(e){}</script>
 <script>try{if(Date.now()-Number(localStorage.getItem("bodegsLastSeen")||0)<60000){document.write('<style>#bodegsSplash,#bodegsSkeleton{display:none!important}</style>')}}catch(e){}</script>
 <link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -731,8 +732,12 @@ function bodegsShowPrice(el, amount, cur) {
         const STATE_KEY = "bodegsHomeState";
         const all = window.BODEGS.getAllProducts();
         let saved = null;
-        if (!fresh && cameBack()) {
-          try { saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || "null"); } catch (e) { saved = null; }
+        if (!fresh) {
+          // 1st choice: the note kept inside this browser-history entry (works even if the browser blocks storage)
+          try { saved = history.state && history.state.bodegsHome ? history.state.bodegsHome : null; } catch (e) { saved = null; }
+          if (!saved && cameBack()) {
+            try { saved = JSON.parse(sessionStorage.getItem(STATE_KEY) || "null"); } catch (e) { saved = null; }
+          }
           if (saved && (!saved.ids || !saved.ids.length || Date.now() - (saved.t || 0) > 30 * 60 * 1000)) saved = null;
         }
 
@@ -758,12 +763,12 @@ function bodegsShowPrice(el, amount, cur) {
         if (oldSentinel) oldSentinel.remove();
 
         function saveState() {
-          try {
-            sessionStorage.setItem(STATE_KEY, JSON.stringify({
-              ids: mixed.map(function (pr) { return pr.id; }), shown: shown,
-              y: window.scrollY || 0, t: Date.now()
-            }));
-          } catch (e) {}
+          const st = {
+            ids: mixed.map(function (pr) { return pr.id; }), shown: shown,
+            y: window.scrollY || 0, t: Date.now()
+          };
+          try { sessionStorage.setItem(STATE_KEY, JSON.stringify(st)); } catch (e) {}
+          try { history.replaceState(Object.assign({}, history.state || {}, { bodegsHome: st }), ""); } catch (e) {}
         }
         window.bodegsSaveHome = saveState;
 
@@ -825,6 +830,11 @@ function bodegsShowPrice(el, amount, cur) {
           requestAnimationFrame(function () { window.scrollTo(0, y); });
           setTimeout(function () { window.scrollTo(0, y); }, 250);
         }
+        // Back from a product: the page stayed hidden until the old place was restored, so reveal it now.
+        setTimeout(function () {
+          const d = document.documentElement;
+          d.className = d.className.replace(" bodegs-restoring", "");
+        }, saved ? 120 : 0);
 
         if (shown < mixed.length && "IntersectionObserver" in window) {
           const sentinel = document.createElement("div");
