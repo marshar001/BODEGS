@@ -102,12 +102,12 @@
     #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
-<script>try{if(history.state&&history.state.bodegsHome){var d=document.documentElement;d.classList.add("bodegs-restoring");var lk=document.createElement("link");lk.rel="expect";lk.href="#bdgReady";lk.setAttribute("blocking","render");document.head.appendChild(lk);var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.classList.remove("bodegs-restoring")},2500)}}catch(e){}</script>
+<script>try{var ref=document.referrer||"";var fromTab=ref.indexOf(location.origin)===0&&!/\/(index\.html)?(\?.*)?$/.test(ref.slice(location.origin.length))&&!!sessionStorage.getItem("bodegsHomeState");if((history.state&&history.state.bodegsHome)||fromTab){var d=document.documentElement;d.classList.add("bodegs-restoring");var lk=document.createElement("link");lk.rel="expect";lk.href="#bdgReady";lk.setAttribute("blocking","render");document.head.appendChild(lk);var st=document.createElement("style");st.textContent="html.bodegs-restoring body{visibility:hidden}";document.head.appendChild(st);setTimeout(function(){d.classList.remove("bodegs-restoring")},2500)}}catch(e){}</script>
 <script>try{if(Date.now()-Number(localStorage.getItem("bodegsLastSeen")||0)<60000){document.write('<style>#bodegsSplash,#bodegsSkeleton{display:none!important}</style>')}}catch(e){}</script>
 <link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
-<script src="products.js?v=20261035"></script>
+<script src="products.js?v=20261036"></script>
 </head>
 
 <body>
@@ -707,7 +707,9 @@ function bodegsShowPrice(el, amount, cur) {
         try {
           const nav = performance.getEntriesByType("navigation")[0];
           if (nav && nav.type === "back_forward") return true;
-          return /\/(product|store|category)\.html/.test(document.referrer || "") && document.referrer.indexOf(location.origin) === 0;
+          // coming from ANY other BODEGS page (product, Explore, Cart, Orders, Profile...) keeps Home as it was
+          const ref = document.referrer || "";
+          return ref.indexOf(location.origin) === 0 && !/\/(index\.html)?(\?.*)?$/.test(ref.slice(location.origin.length));
         } catch (e) { return false; }
       }
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";

@@ -25,6 +25,8 @@
       try {
         var a = window.navigation && navigation.activation;
         if (!a || !e.viewTransition) return;
+        var v0 = e.viewTransition;
+        try { v0.ready.catch(function () {}); v0.finished.catch(function () {}); v0.updateCallbackDone.catch(function () {}); } catch (x) {}
         var back = a.navigationType === "traverse" && a.from && a.entry && a.from.index > a.entry.index;
         if (!back) { try { var vt = e.viewTransition; vt.ready.catch(function () {}); vt.finished.catch(function () {}); vt.updateCallbackDone.catch(function () {}); vt.skipTransition(); } catch (x) {} return; }   /* opening a page: normal, no slide */
         if (back) {
