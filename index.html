@@ -49,6 +49,20 @@
     .wb-look.l2 { right: 21%; height: 88%; bottom: 10px; z-index: 2; }
     .wb-look.l3 { right: 4%; height: 74%; bottom: 14px; }
     .welcome-carousel { margin-top: 4px; margin-left: 4px; margin-right: 4px; }
+    /* ---- Trending Store and categories sit on their own raised panel (thin line + soft shadow) ---- */
+    .trending-section, section.cat-panel, .sk-trending, .sk-categories {
+      margin: 12px 4px 12px; padding: 12px 8px 10px;
+      background: var(--cream-light, #fbf8f2);
+      border: 1px solid rgba(23, 59, 50, .16);
+      border-radius: 22px;
+      box-shadow: 0 6px 18px rgba(23, 59, 50, .12), 0 1px 3px rgba(23, 59, 50, .08);
+    }
+    .trending-section h2 { margin-left: 6px; }
+    [data-theme=dark] .trending-section, [data-theme=dark] section.cat-panel, [data-theme=dark] .sk-trending, [data-theme=dark] .sk-categories {
+      background: #2c2c2c !important;
+      border-color: rgba(255, 255, 255, .13) !important;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, .55), 0 1px 3px rgba(0, 0, 0, .45) !important;
+    }
     /* styles.css pulls row 2 up by 12px, which covers row 1's labels */
     .categories-row + .categories-row { margin-top: 2px; }
 
@@ -279,7 +293,7 @@
 
 
   <!-- CATEGORIES -->
-  <section class="section">
+  <section class="section cat-panel">
 
     <!-- CATEGORY ROW 1 -->
     <div class="categories-row">
