@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="dark.js?v=4"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Apply to open a boutique and sell on BODEGS.">
@@ -21,6 +22,9 @@
     .bar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
     .bar span { display: block; height: 100%; width: 25%; background: var(--ink); border-radius: 99px; transition: width .25s ease; }
 
+    body { min-height: 100vh; }
+    [data-theme=dark] .bar span { background: #f1f1f1 !important; }
+    [data-theme=dark] .bar { background: #3a3a3a !important; }
     main { max-width: 560px; margin: 0 auto; padding: 18px 16px 120px; }
     .card { background: #fff; border-radius: 16px; padding: 20px 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
     .card h2 { margin: 0 0 4px; font-size: 20px; }
@@ -292,6 +296,21 @@
 
   $("nextBtn").addEventListener("click", async () => {
     if (!validate(step)) return;
+    // Boutique names are unique: no two stores can use the same name (or one that differs only by spaces, capitals or punctuation).
+    if (step === 2) {
+      const btn2 = $("nextBtn");
+      btn2.disabled = true;
+      try {
+        const { data, error } = await sb.rpc("boutique_name_available", { p_name: $("boutiqueName").value.trim() });
+        if (!error && data === false) {
+          showMsg("Sorry, a boutique with this name (or one very close to it) already exists on BODEGS. Please choose another name.", "err");
+          $("boutiqueName").focus();
+          btn2.disabled = false;
+          return;
+        }
+      } catch (e) { /* if the check cannot run, the database still blocks duplicates when you submit */ }
+      btn2.disabled = false;
+    }
     if (step < TOTAL) { step++; render(); return; }
 
     // Final step: check every step again, then submit.
@@ -335,7 +354,9 @@
       window.scrollTo(0, 0);
     } catch (err) {
       let text = "Could not send your application. Please check your connection and try again.";
-      if (err && err.code === "23505") {
+      if (err && /boutique_name_taken/.test(String(err.message || ""))) {
+        text = "Sorry, a boutique with this name (or one very close to it) already exists on BODEGS. Please go back to step 2 and choose another name.";
+      } else if (err && err.code === "23505") {
         text = "You already have an application under review, or this CAC number has already been used.";
       }
       showMsg(text, "err");
