@@ -248,6 +248,7 @@
         }
       }
       try { if (el.matches(".trending-section,section.cat-panel")) { for (var q = 0; q < 4; q++) rec.d.push(["border-" + sides[q] + "-color", "rgba(255,255,255,.07)"]); } } catch (e) {}
+      if (el.id === "ptrContent") rec.d.push(["background-color", PAGE]);   /* the pull-to-refresh wrapper must stay the page colour */
       var bs = cs.boxShadow;
       if (bs && bs !== "none") {
         if (bs.indexOf("inset") > -1) {
