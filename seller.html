@@ -295,7 +295,7 @@
           <button type="button" class="setrow" id="openTerms">Seller Terms &amp; Conditions <span>&rsaquo;</span></button>
           <button type="button" class="setrow" id="openPrivacy">Seller Privacy Policy <span>&rsaquo;</span></button>
         </div>
-        <button type="button" class="btn ghost" id="storeCopy">Copy store link</button>
+        <button type="button" class="btn ghost" id="storeCopy">Copy boutique invite link</button>
         <button type="button" class="btn ghost" id="logoutBtn" style="margin-top:10px">Log out of seller account</button>
         <p class="foot">Logging out takes you back to the BODEGS marketplace. To open this page again you will log in with your seller password.</p>
       </div>
@@ -1157,8 +1157,10 @@
   });
 
   $("storeCopy").addEventListener("click", async () => {
-    const link = new URL("store.html?id=" + encodeURIComponent(seller.id), location.href).href;
-    try { await navigator.clipboard.writeText(link); toast("Store link copied."); }
+    let link = new URL("store.html?id=" + encodeURIComponent(seller.id), location.href).href;
+    // Your invite code rides along, so anyone who opens your boutique and then signs up is counted as invited by you.
+    try { const r = await sb.rpc("my_referral_code"); if (r && r.data) { link += "&ref=" + encodeURIComponent(r.data); } } catch (e) {}
+    try { await navigator.clipboard.writeText(link); toast("Boutique invite link copied."); }
     catch (e) { toast("Copy this link: " + link); }
   });
 
