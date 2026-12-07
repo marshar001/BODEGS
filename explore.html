@@ -3,7 +3,7 @@
 
 <head>
   <script src="cartkey.js?v=1"></script>
-  <script src="dark.js?v=3"></script>
+  <script src="dark.js?v=4"></script>
   <script src="press.js?v=1" defer></script>
 
   <meta charset="UTF-8">
@@ -194,6 +194,28 @@
     }
 
     /* Trending Styles uses the same box style as the products */
+
+
+    /* ---- Makeover: same raised panels, thin lines and soft shadows as the home screen ---- */
+    .explore-section {
+      margin: 4px 2px 14px 0; padding: 12px 8px 10px;
+      background: var(--cream-light, #fbf8f2);
+      border: 1px solid rgba(23, 59, 50, .16);
+      border-radius: 22px;
+      box-shadow: 0 6px 18px rgba(23, 59, 50, .12), 0 1px 3px rgba(23, 59, 50, .08);
+    }
+    .explore-search { border-radius: 16px; border-color: rgba(23,59,50,.16); box-shadow: 0 6px 16px rgba(23,59,50,.10), 0 1px 3px rgba(23,59,50,.06); }
+    .explore-tab { border-color: rgba(23,59,50,.16); box-shadow: 0 3px 9px rgba(23,59,50,.08); }
+    .explore-tab.active { box-shadow: 0 4px 10px rgba(23,59,50,.25); }
+    .explore-category-image { box-shadow: 0 2px 6px rgba(23,59,50,.12); }
+    [data-theme=dark] .explore-header, [data-theme=dark] .explore-intro { background: #1b1b1b !important; }
+    [data-theme=dark] .explore-section { background: #2c2c2c !important; border-color: rgba(255,255,255,.07) !important; box-shadow: 0 8px 22px rgba(0,0,0,.55), 0 1px 3px rgba(0,0,0,.45) !important; }
+    [data-theme=dark] .explore-search { background: #2c2c2c !important; color: #f2f2f2 !important; border-color: rgba(255,255,255,.07) !important; box-shadow: 0 6px 16px rgba(0,0,0,.5) !important; }
+    [data-theme=dark] .explore-tab { background: #373737 !important; color: #f2f2f2 !important; border-color: rgba(255,255,255,.07) !important; box-shadow: 0 3px 9px rgba(0,0,0,.45) !important; }
+    [data-theme=dark] .explore-tab.active { background: #2f6b58 !important; color: #fff !important; }
+    [data-theme=dark] .explore-intro h1, [data-theme=dark] .explore-section-heading h2, [data-theme=dark] .explore-category-name { color: #f2f2f2 !important; }
+    [data-theme=dark] .explore-intro p, [data-theme=dark] .explore-section-heading span { color: #a8a8a8 !important; }
+    [data-theme=dark] .explore-category-image { background: #373737; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
 
     .cur { font-size: .62em; font-weight: 700; margin-right: 1px; vertical-align: .12em; }
 
