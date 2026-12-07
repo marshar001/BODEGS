@@ -64,7 +64,8 @@
     "html,body{overflow-x:clip}",
     "body:has(#bodegsSplash) nav.bottom-nav{z-index:1000}",
     "body:has(#bodegsSplash) #bodegsUp{display:none !important}",
-    "body{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px)) !important}",
+    "body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px)) !important}",
+    "body > main{padding-bottom:0 !important;min-height:0 !important}",
     "@media (prefers-reduced-motion:reduce){nav.bottom-nav .bn-pill.go{transition:none}}"
   ].join("\n");
 
