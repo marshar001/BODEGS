@@ -405,16 +405,24 @@
   document.addEventListener("pointerdown", function (e) { if (e.target && e.target.closest && e.target.closest("a,button")) save(); }, true);
   if (saved === null) return;
 
+  /* Keep the page invisible while it jumps to the old spot, so you never see it start at the top and "take off". */
+  var hide = document.createElement("style");
+  hide.textContent = "html.bdg-keep body{opacity:0 !important}";
+  (document.head || document.documentElement).appendChild(hide);
+  document.documentElement.classList.add("bdg-keep");
+  function show() { document.documentElement.classList.remove("bdg-keep"); }
+  setTimeout(show, 1400);   /* never stay hidden, whatever happens */
+  window.addEventListener("pageshow", function (e) { if (e.persisted) show(); });
   var tries = 0, stop = false;
-  function finish() { stop = true; ready = true; }
+  function finish() { stop = true; ready = true; show(); }
   ["touchstart", "wheel", "keydown"].forEach(function (n) { window.addEventListener(n, finish, { passive: true, once: true }); });
   (function go() {
     if (stop) return;
     tries++;
     var room = document.documentElement.scrollHeight - window.innerHeight;
-    if (room >= saved - 2 || tries >= 50) {
+    if (room >= saved - 2 || tries >= 16) {
       window.scrollTo({ top: Math.min(saved, Math.max(0, room)), left: 0, behavior: "instant" });
-      if (room >= saved - 2 || tries >= 50) { setTimeout(finish, 150); return; }
+      if (room >= saved - 2 || tries >= 16) { requestAnimationFrame(function () { requestAnimationFrame(finish); }); return; }
     }
     setTimeout(go, 80);
   })();
