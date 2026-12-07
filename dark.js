@@ -381,3 +381,41 @@
     if (m) { localStorage.setItem("bodegsRef", m[1].toUpperCase()); }
   } catch (e) {}
 })();
+
+/* BODEGS: remember where you were on Cart, Explore, Orders, Category and Store (Home does its own, Profile is left out on purpose). */
+(function () {
+  var file = location.pathname.split("/").pop();
+  if (!/^(cart|explore|orders|category|store)\.html$/.test(file)) return;
+  var key = "bodegsScroll:" + file + location.search;
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  var saved = null;
+  try {
+    var raw = JSON.parse(sessionStorage.getItem(key) || "null");
+    if (raw && raw.y > 20 && Date.now() - raw.t < 30 * 60 * 1000) saved = raw.y;
+  } catch (e) {}
+  var ready = saved === null;   /* only start saving once the old spot has been restored */
+  function save() {
+    if (!ready) return;
+    try { sessionStorage.setItem(key, JSON.stringify({ y: Math.round(window.scrollY), t: Date.now() })); } catch (e) {}
+  }
+  var timer = 0;
+  window.addEventListener("scroll", function () { if (!timer) { timer = setTimeout(function () { timer = 0; save(); }, 250); } }, { passive: true });
+  window.addEventListener("pagehide", save);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") save(); });
+  document.addEventListener("pointerdown", function (e) { if (e.target && e.target.closest && e.target.closest("a,button")) save(); }, true);
+  if (saved === null) return;
+
+  var tries = 0, stop = false;
+  function finish() { stop = true; ready = true; }
+  ["touchstart", "wheel", "keydown"].forEach(function (n) { window.addEventListener(n, finish, { passive: true, once: true }); });
+  (function go() {
+    if (stop) return;
+    tries++;
+    var room = document.documentElement.scrollHeight - window.innerHeight;
+    if (room >= saved - 2 || tries >= 50) {
+      window.scrollTo({ top: Math.min(saved, Math.max(0, room)), left: 0, behavior: "instant" });
+      if (room >= saved - 2 || tries >= 50) { setTimeout(finish, 150); return; }
+    }
+    setTimeout(go, 80);
+  })();
+})();
