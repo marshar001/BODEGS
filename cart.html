@@ -24,6 +24,7 @@
     .cart-topbar h1 { margin: 0; font-size: 18px; line-height: 1; color: #111; }
     .cart-topbar .back-button { position: absolute; top: auto; bottom: 9px; left: 12px; width: 30px; height: 30px; }
     .cart-page { padding-top: calc(60px + env(safe-area-inset-top, 0px)); }
+    .cart-page { padding-bottom: 0 !important; }
     .cart-product { padding-bottom: 12px !important; min-height: 0 !important; }
     .cart-product-image { height: 100px; margin-bottom: 20px; }
     .cart-product-details h2 { margin-bottom: 4px; }
@@ -573,6 +574,6 @@ if (lastProductPage) {
   if (window.BODEGSPrice) { window.BODEGSPrice.syncCart().then(function (changed) { if (changed) { location.reload(); } }); }
 </script>
 
-<script src="nav.js?v=6"></script>
+<script src="nav.js?v=9"></script>
 </body>
 </html>
