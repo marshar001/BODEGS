@@ -53,6 +53,24 @@ function saleLine(product) {
   return el;
 }
 
+/* Old (struck-through) price that sits beside the sale price, and the "35% discount" words that go under it. */
+function saleOld(product) {
+  if (!product || !product.onSale || !product.wasPrice) { return null; }
+  const was = document.createElement("s");
+  was.className = "sale-old";
+  was.textContent = formatCurrency(product.wasPrice, product.currency || "NGN");
+  was.style.cssText = "color:#8a8a8a;font-weight:500;font-size:.72em;margin-left:7px;white-space:nowrap;";
+  return was;
+}
+function saleText(product) {
+  if (!product || !product.onSale || !product.wasPrice) { return null; }
+  const t = document.createElement("div");
+  t.className = "sale-text";
+  t.textContent = product.discountPercent + "% discount";
+  t.style.cssText = "color:#d9480f;font-weight:700;font-size:12px;line-height:1.3;";
+  return t;
+}
+
 /* Writes a price into an element with a smaller currency sign (the naira sign looks too big at full size). */
 function setPrice(element, amount, currency = "NGN") {
   const text = formatCurrency(amount, currency);
@@ -216,5 +234,7 @@ window.BODEGS = {
   formatCurrency,
   setPrice,
   saleLine,
+  saleOld,
+  saleText,
   getProductLegacyUrl
 };

@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme.css?v=20261031">
   <script src="theme.js?v=20261031" defer></script>
-  <script src="card-cart.js?v=2"></script>
+  <script src="card-cart.js?v=3"></script>
   <style>
     #trendingSection[hidden] { display: none; }
     .trending-row .trending-card { position: relative; overflow: hidden; }
@@ -107,7 +107,7 @@
 <link rel="preload" as="image" href="bodegs-wordmark.png"><link rel="preload" as="image" href="bodegs-o.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
-<script src="products.js?v=20261036"></script>
+<script src="products.js?v=20261207"></script>
 </head>
 
 <body>
@@ -817,8 +817,13 @@ function bodegsShowPrice(el, amount, cur) {
           const price = document.createElement("p");
           bodegsShowPrice(price, product.price, product.currency || "NGN");
           card.appendChild(price);
-          const saleTag = window.BODEGS && window.BODEGS.saleLine ? window.BODEGS.saleLine(product) : null;
-          if (saleTag) { price.style.setProperty("color", "#d9480f", "important"); const saleWrap = document.createElement("div"); saleWrap.style.margin = "-2px 0 4px"; saleWrap.appendChild(saleTag); card.appendChild(saleWrap); }
+          const saleOld = window.BODEGS && window.BODEGS.saleOld ? window.BODEGS.saleOld(product) : null;
+          if (saleOld) {
+            price.style.setProperty("color", "#d9480f", "important");
+            price.appendChild(saleOld);
+            const saleTxt = window.BODEGS.saleText(product);
+            if (saleTxt) { saleTxt.style.margin = "-1px 3px 4px"; card.appendChild(saleTxt); }
+          }
 
           if (product.description) {
             const description = document.createElement("small");
@@ -1147,6 +1152,11 @@ function bodegsShowPrice(el, amount, cur) {
     wrap.classList.remove("snap");
   }, { passive: true });
 
+  /* While it is refreshing the page is locked: it cannot be pushed up over the logo until the refresh is done. */
+  document.addEventListener("touchmove", function (e) {
+    if (busy && e.cancelable) { e.preventDefault(); }
+  }, { passive: false });
+  window.addEventListener("scroll", function () { if (busy && window.scrollY > 0) { window.scrollTo(0, 0); } }, { passive: true });
   document.addEventListener("touchmove", function (e) {
     if (!tracking || busy) return;
     var dy = e.touches[0].clientY - startY, dx = e.touches[0].clientX - startX;

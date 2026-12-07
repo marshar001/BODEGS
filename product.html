@@ -13,13 +13,13 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme.css?v=20261031">
   <script src="theme.js?v=20261031" defer></script>
-  <script src="card-cart.js?v=2"></script>
+  <script src="card-cart.js?v=3"></script>
   <style>
     [hidden] { display: none !important; }
     body { padding-bottom: 96px; }
 
     /* photo fills the whole frame (no empty bars at the sides) */
-    .main-product-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+    .main-product-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center center; }
 
     /* hero photo runs edge to edge; only the bottom corners are rounded */
     body { overflow-x: hidden; }
@@ -129,7 +129,9 @@
     /* price + description box, colour + size box: same look as the Details card */
     .pp-box { padding: 14px 16px; }
     .pp-box .pp-price-row { margin: 0 0 6px; }
-    .pp-box .verified-badge { margin: 0 0 12px; }
+    .pp-box .verified-badge { margin: 0; }
+    .pp-verify-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+    .pp-price-row { align-items: baseline; }
     .pp-box .pp-desc-box { margin: 0; padding-top: 12px; border-top: 1px solid rgba(23,59,50,.14); }
     [data-theme=dark] .pp-box .pp-desc-box { border-top-color: #454545 !important; }
     .pp-desc-box { margin: 0 0 12px; font-family: Arial, sans-serif; }
@@ -196,10 +198,12 @@
       <div class="pp-block pp-box" id="priceBox">
       <div class="pp-price-row">
         <p id="productPrice" class="product-price">₦0</p>
-        <span id="conditionChip" class="pp-chip" hidden></span>
         <span id="stockChip" class="pp-chip warn" hidden></span>
       </div>
-      <p id="verifiedBadge" class="verified-badge">✓ VERIFIED BODEGS SELLER</p>
+      <div class="pp-verify-row">
+        <p id="verifiedBadge" class="verified-badge">✓ VERIFIED BODEGS SELLER</p>
+        <span id="conditionChip" class="pp-chip" hidden></span>
+      </div>
 
       <!-- 3. description (tap to expand / collapse) -->
       <div class="pp-desc-box" id="descBox" hidden>
@@ -272,7 +276,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
-  <script src="products.js?v=20261032"></script>
+  <script src="products.js?v=20261207"></script>
   <script>
 function bodegsShowPrice(el, amount, cur) {
   var B = window.BODEGS;
@@ -336,8 +340,14 @@ function bodegsShowPrice(el, amount, cur) {
         $("productName").textContent = product.name;
         bodegsShowPrice($("productPrice"), product.price, product.currency);
         (function () {
-          var tag = window.BODEGS && window.BODEGS.saleLine ? window.BODEGS.saleLine(product) : null;
-          if (tag) { tag.style.fontSize = "15px"; $("productPrice").style.setProperty("color", "#d9480f", "important"); $("productPrice").parentNode.appendChild(tag); }
+          var B = window.BODEGS, was = B && B.saleOld ? B.saleOld(product) : null;
+          if (was) {
+            was.style.fontSize = "15px"; was.style.marginLeft = "0";
+            $("productPrice").style.setProperty("color", "#d9480f", "important");
+            $("productPrice").after(was);
+            var off = B.saleText(product);
+            if (off) { off.style.fontSize = "14px"; off.style.margin = "0 0 6px"; $("productPrice").parentNode.after(off); }
+          }
         })();
         $("sellerName").textContent = product.sellerName || "BODEGS Seller";
         $("storeLogo").textContent = (product.sellerName || "B").trim().charAt(0).toUpperCase() || "B";

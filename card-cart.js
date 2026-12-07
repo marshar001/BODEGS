@@ -11,7 +11,7 @@
     ".product-card{border-radius:17px;corner-shape:squircle;color:#111;font-family:Roboto,'Segoe UI',Arial,sans-serif}",
     ".product-image{overflow:hidden;border-radius:14px 14px 0 0;corner-shape:squircle}",
     ".product-image img{display:block;width:100%;height:auto;border-radius:0}",
-    ".product-card .product-image img{width:100%;height:100%;object-fit:cover;object-position:center top}",
+    ".product-card .product-image img{width:100%;height:100%;object-fit:cover;object-position:center center}",
     ".product-card h3{margin:5px 3px 2px;font-family:Roboto,'Segoe UI',Arial,sans-serif;font-size:12.5px;font-weight:500;line-height:1.25;color:#111}",
     ".product-card p{margin:0 3px 3px;font-family:Roboto,'Segoe UI',Arial,sans-serif;font-size:16px;font-weight:700;line-height:1.2;color:#111}",
     ".product-card small,.product-card small:first-of-type{margin:0 3px 2px;font-family:Roboto,'Segoe UI',Arial,sans-serif;color:#6b6b6b}",
@@ -135,8 +135,8 @@
       a.appendChild(wrap);
       var h = document.createElement("h3"); h.textContent = p.name || ""; a.appendChild(h);
       var pr = document.createElement("p"); showPrice(pr, p); a.appendChild(pr);
-      var sale = window.BODEGS && window.BODEGS.saleLine ? window.BODEGS.saleLine(p) : null;
-      if (sale) { pr.style.setProperty("color", "#d9480f", "important"); var sw = document.createElement("div"); sw.style.margin = "-2px 0 4px"; sw.appendChild(sale); a.appendChild(sw); }
+      var so = window.BODEGS && window.BODEGS.saleOld ? window.BODEGS.saleOld(p) : null;
+      if (so) { pr.style.setProperty("color", "#d9480f", "important"); pr.appendChild(so); var st2 = window.BODEGS.saleText(p); if (st2) { st2.style.margin = "-1px 3px 4px"; a.appendChild(st2); } }
       if (p.description) { var d = document.createElement("small"); d.textContent = p.description; a.appendChild(d); }
       if (p.productVerified) { var v = document.createElement("small"); v.textContent = "\u2713 BODEGS verified"; a.appendChild(v); }
       return a;
