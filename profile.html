@@ -1398,6 +1398,42 @@
         location.href = "privacy.html";
       }
 
+      function inviteSheet() {
+        openSheet("Invite friends", function (body) {
+          const box = el("div", { class: "doc" });
+          box.appendChild(el("p", { text: "Share your link. When a friend signs up with it, they are counted here." }));
+          const codeBox = el("div", { text: "…" });
+          codeBox.style.cssText = "margin:14px 0 6px;padding:14px;border:1px solid rgba(128,128,128,.4);border-radius:14px;text-align:center;font:700 26px/1 Arial,sans-serif;letter-spacing:.18em;";
+          const countP = el("p", { text: "" });
+          countP.style.cssText = "text-align:center;margin:6px 0 14px;font-weight:700;";
+          const share = el("button", { class: "btn2", type: "button", text: "Share link" });
+          const copy = el("button", { class: "btn2", type: "button", text: "Copy link" });
+          copy.style.marginTop = "10px";
+          box.appendChild(codeBox); box.appendChild(countP); box.appendChild(share); box.appendChild(copy);
+          body.appendChild(box);
+          let link = "";
+          function msg() { return "Join me on BODEGS, where verified sellers meet shoppers in Nigeria. " + link; }
+          share.addEventListener("click", function () {
+            if (!link) return;
+            if (navigator.share) { navigator.share({ title: "BODEGS", text: "Join me on BODEGS.", url: link }).catch(function () {}); }
+            else { copyText(msg()); }
+          });
+          copy.addEventListener("click", function () { if (link) copyText(link); });
+          function copyText(t) {
+            const done = function () { toast("Link copied"); };
+            if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, done); } else { done(); }
+          }
+          Promise.all([sb.rpc("my_referral_code"), sb.rpc("my_referral_count")]).then(function (r) {
+            const code = r[0] && r[0].data;
+            if (!code) { codeBox.textContent = "Not available"; countP.textContent = "Please try again later."; return; }
+            link = "https://bodegs.ng/?ref=" + code;
+            codeBox.textContent = code;
+            const n = Number(r[1] && r[1].data) || 0;
+            countP.textContent = n === 1 ? "1 friend joined" : n + " friends joined";
+          }).catch(function () { codeBox.textContent = "Not available"; countP.textContent = "Please try again later."; });
+        });
+      }
+
       function aboutSheet() {
         docSheet("About BODEGS", [
           ["h4", "BODEGS"], ["p", "We sell it, you style it."],
@@ -1500,6 +1536,7 @@
           wrap.appendChild(g);
         }
 
+        group([["Invite friends", inviteSheet]]);
         group([
           ["Terms & Conditions", termsSheet],
           ["Privacy & Cookie Policy", privacySheet],

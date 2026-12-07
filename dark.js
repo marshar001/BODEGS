@@ -373,3 +373,11 @@
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
 })();
+
+/* BODEGS referral: remember a friend's code from a link like bodegs.ng/?ref=ABC1234 until the new account logs in. */
+(function () {
+  try {
+    var m = /[?&]ref=([A-Za-z0-9]{4,12})(?:&|#|$)/.exec(location.search);
+    if (m) { localStorage.setItem("bodegsRef", m[1].toUpperCase()); }
+  } catch (e) {}
+})();

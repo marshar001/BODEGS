@@ -182,8 +182,22 @@ async function submitBoutiqueApplication(fields, files) {
     if (!document.querySelector("nav.bottom-nav")) return;
     if (document.querySelector('script[src^="nav.js"]')) return;
     const s = document.createElement("script");
-    s.src = "nav.js?v=6";
+    s.src = "nav.js?v=9";
     document.body.appendChild(s);
   }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", add); } else { add(); }
+})();
+
+// ---------- referral: count a friend once, right after their new account logs in ----------
+(function () {
+  function claim(session) {
+    try {
+      var code = localStorage.getItem("bodegsRef");
+      if (!code || !session) return;
+      sb.rpc("claim_referral", { p_code: code }).then(function () {
+        try { localStorage.removeItem("bodegsRef"); } catch (e) {}
+      }, function () {});
+    } catch (e) {}
+  }
+  try { sb.auth.onAuthStateChange(function (event, session) { if (event === "SIGNED_IN" || event === "INITIAL_SESSION") { setTimeout(function () { claim(session); }, 0); } }); } catch (e) {}
 })();
