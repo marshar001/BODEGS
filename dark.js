@@ -320,3 +320,56 @@
   else start();
   window.addEventListener("load", function () { run(list(document.documentElement)); });
 })();
+
+/* BODEGS app lock: no pinch/double-tap zoom, no long-press word selection, and short limits on name-type boxes.
+   Lives here because dark.js is already on every page, so only this one file needs uploading. */
+(function () {
+  if (window.__bodegsLock) return;
+  window.__bodegsLock = true;
+
+  /* 1. No zoom */
+  function fixViewport() {
+    var m = document.querySelector('meta[name="viewport"]');
+    var v = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+    if (!m) { m = document.createElement("meta"); m.name = "viewport"; (document.head || document.documentElement).appendChild(m); }
+    if (m.getAttribute("content") !== v) { m.setAttribute("content", v); }
+  }
+  fixViewport();
+
+  /* 2. No long-press selection / callout menu (typing boxes still work normally) */
+  var st = document.createElement("style");
+  st.textContent =
+    "html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}" +
+    "*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}" +
+    "input,textarea,[contenteditable=true]{-webkit-user-select:text;user-select:text}" +
+    "img{-webkit-user-drag:none;user-drag:none}";
+  (document.head || document.documentElement).appendChild(st);
+
+  function inField(t) { return t && t.closest && t.closest("input,textarea,[contenteditable=true]"); }
+  document.addEventListener("contextmenu", function (e) { if (!inField(e.target)) { e.preventDefault(); } });
+  document.addEventListener("selectstart", function (e) { if (!inField(e.target)) { e.preventDefault(); } });
+  ["gesturestart", "gesturechange", "gestureend"].forEach(function (n) {
+    document.addEventListener(n, function (e) { e.preventDefault(); });
+  });
+  document.addEventListener("touchmove", function (e) {
+    if (e.touches && e.touches.length > 1) { e.preventDefault(); }
+  }, { passive: false });
+
+  /* 3. Short names (by box id, or any box that asks the phone for a name) */
+  var LIMITS = { fullName: 40, fName: 40, name: 40, boutiqueName: 30, city: 40, fCity: 40, social: 60, fLine: 100, fLabel: 20 };
+  function limit() {
+    var boxes = document.querySelectorAll("input[type=text],input:not([type])");
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i];
+      if (b.hasAttribute("maxlength")) { continue; }
+      var n = LIMITS[b.id];
+      if (!n && b.getAttribute("autocomplete") === "name") { n = 40; }
+      if (n) { b.setAttribute("maxlength", n); if (b.value.length > n) { b.value = b.value.slice(0, n); } }
+    }
+  }
+  function start() {
+    fixViewport(); limit();
+    new MutationObserver(limit).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", start); } else { start(); }
+})();
