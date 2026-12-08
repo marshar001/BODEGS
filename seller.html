@@ -166,7 +166,7 @@
     .store-id { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
     .store-id .logo { flex: none; width: 56px; height: 56px; border-radius: 18px; background: var(--green); color: #fff; display: flex; align-items: center; justify-content: center; font: 700 24px Roboto, "Segoe UI", Arial, sans-serif; }
     .store-id h2 { margin: 0; }
-    #toast { position: fixed; left: 14px; right: 14px; bottom: 100px; max-width: 440px; margin: 0 auto; padding: 13px 15px; border-radius: 12px; font-size: 14px; background: #1b1b1b; color: #fff; z-index: 60; }
+    #toast { position: fixed; left: 14px; right: 14px; bottom: 100px; max-width: 440px; margin: 0 auto; padding: 13px 15px; border-radius: 12px; font-size: 14px; background: #1b1b1b; color: #fff; z-index: 2147483000; }
     #toast.err { background: var(--red); }
 
     /* ---------- compact layout, settings, BODEGS nav feel ---------- */
@@ -1146,9 +1146,18 @@
     const b = e.target.closest("button");
     if (b) showView(b.dataset.view, true);
   });
-  window.addEventListener("hashchange", () => {
-    if (!$("listView").hidden) showView(fromHash() || "dashboard");
-  });
+  /* The phone's Back button must not leave the business account.
+     It opens Settings with a reminder to log out the proper way. */
+  (function () {
+    function arm() { try { history.pushState({ sellerGuard: 1 }, "", location.href); } catch (e) {} }
+    arm();
+    window.addEventListener("popstate", function () {
+      arm();
+      if (!sellerStillIn()) return;
+      if (typeof openSettings === "function") openSettings();
+      toast("Please log out to leave your business account.");
+    });
+  })();
   $("seeOrders").addEventListener("click", () => showView("orders", true));
 
   $("logoutBtn").addEventListener("click", async () => {
