@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="dark.js?v=3"></script>
+<script>try{var __m=function(){localStorage.setItem("bodegsLastSeen",String(Date.now()))};__m();setInterval(__m,10000);document.addEventListener("visibilitychange",__m);addEventListener("pagehide",__m)}catch(e){}</script>
   <script src="press.js?v=1" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1152,7 +1153,8 @@
 
   $("logoutBtn").addEventListener("click", async () => {
     $("logoutBtn").disabled = true;
-    try { sessionStorage.removeItem("bodegsSellerAuth"); } catch (e) {}
+    try { sessionStorage.removeItem("bodegsSellerAuth"); sessionStorage.removeItem("sellerSetOpen"); Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("sel_") === 0) sessionStorage.removeItem(k); }); } catch (e) {}
+    try { localStorage.setItem("bodegsLastSeen", String(Date.now())); } catch (e) {}
     location.replace("index.html");
   });
 
@@ -1518,6 +1520,11 @@
     photos.forEach((ph) => { if (ph.kind === "new") URL.revokeObjectURL(ph.preview); });
     renderList();
   });
+
+  /* a logged-out seller must never see this page again by pressing Back */
+  function sellerStillIn() { try { return sessionStorage.getItem("bodegsSellerAuth") === "1"; } catch (e) { return true; } }
+  window.addEventListener("pageshow", function (e) { if (e.persisted && !sellerStillIn()) location.replace("seller-login.html?next=seller.html"); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && !sellerStillIn()) location.replace("seller-login.html?next=seller.html"); });
 
   /* ---------------- start ---------------- */
 

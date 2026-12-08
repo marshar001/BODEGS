@@ -150,6 +150,10 @@ if (lastProductPage) {
   var fromProduct = false;
   try { fromProduct = /\/product\.html/.test(document.referrer || ""); } catch (e) {}
   if (!fromProduct) { cartBackButton.style.display = "none"; }
+  // Go back one step instead of opening the product again (that made a loop).
+  cartBackButton.addEventListener("click", function (e) {
+    if (fromProduct && history.length > 1) { e.preventDefault(); history.back(); }
+  });
 })();
     const recentlyViewedGrid =
       document.getElementById("recentlyViewedGrid");

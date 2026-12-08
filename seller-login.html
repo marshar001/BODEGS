@@ -146,7 +146,11 @@
   }
 
   function enter() {
-    try { sessionStorage.setItem("bodegsSellerAuth", "1"); } catch (x) {}
+    try {
+      sessionStorage.setItem("bodegsSellerAuth", "1");
+      sessionStorage.removeItem("sellerSetOpen");
+      Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf("sel_") === 0) sessionStorage.removeItem(k); });
+    } catch (x) {}
     location.replace(next);
   }
 
