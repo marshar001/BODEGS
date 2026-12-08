@@ -1735,8 +1735,8 @@
       }
     });
 
-    // Show the latest 20 orders first; "Load more orders" adds 20 each time.
-    let ordersLimit = 20;
+    // Show the latest 10 orders first; "Load more orders" adds 20 each time.
+    let ordersLimit = 10;
     let moreBox = null;
     function updateMoreButton(hasMore) {
       if (!moreBox) {
@@ -1744,7 +1744,7 @@
         moreBox.style.cssText = "text-align:center;padding:14px 16px 28px";
         moreBox.innerHTML = '<button type="button" style="border:0;border-radius:24px;padding:12px 26px;font-size:14px;font-weight:700;background:#173b32;color:#fff">Load more orders</button>';
         moreBox.querySelector("button").addEventListener("click", function () {
-          ordersLimit += 20;
+          ordersLimit += 10;
           loadMyOrders(true);
         });
         ordersList.parentNode.insertBefore(moreBox, ordersList.nextSibling);
