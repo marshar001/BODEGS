@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{if(/\/product\.html/.test(document.referrer||""))document.documentElement.classList.add("cart-pp")}catch(e){}</script>
   <script src="cartkey.js?v=1"></script>
   <script src="dark.js?v=8"></script>
   <script src="press.js?v=1" defer></script>
@@ -35,6 +36,20 @@
     .cart-remove { bottom: 4px !important; }
     html[data-theme=dark] .cart-topbar, [data-theme=dark] .cart-topbar { background: #1b1b1b; border-bottom-color: rgba(255,255,255,.14); box-shadow: 0 2px 6px rgba(0,0,0,.4); }
     [data-theme=dark] .cart-topbar h1 { color: #f2f2f2; }
+    /* Cart opened from a product page: no bottom nav, just Checkout + back */
+    .cart-pp .bottom-nav, .cart-pp .bn-wrap { display: none !important; }
+    .cart-pp .cart-topbar .back-button { display: none !important; }
+    .cart-pp #cartCheckoutButton { display: none !important; }
+    .cart-pp body { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; }
+    #cartPpBar { display: none; }
+    .cart-pp #cartPpBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: flex; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(245,240,231,.96); border-top: 1px solid rgba(23,59,50,.1); backdrop-filter: blur(6px); }
+    #cartPpBar .pp-go { flex: 1; height: 50px; border: 0; border-radius: 16px; background: #173b32; color: #fff; font: 700 15px Arial, sans-serif; cursor: pointer; }
+    #cartPpBar .pp-go:disabled { opacity: .45; }
+    #cartPpBar .pp-back { flex: none; width: 50px; height: 50px; border-radius: 16px; background: #fff; border: 1.5px solid rgba(23,59,50,.16); color: #111; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer; }
+    #cartPpBar .pp-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    [data-theme=dark] #cartPpBar, html[data-theme=dark] .cart-pp #cartPpBar { background: rgba(27,27,27,.96); border-top-color: rgba(255,255,255,.12); }
+    [data-theme=dark] #cartPpBar .pp-back { background: #2c2c2c; border-color: rgba(255,255,255,.14); color: #f2f2f2; }
+    [data-theme=dark] #cartPpBar .pp-go { background: #2f6b58; }
   </style>
   <style>
   <style>
@@ -53,6 +68,11 @@
   </svg>
     </a>
     <h1>Your Cart</h1>
+  </div>
+
+  <div id="cartPpBar" class="dk-skip">
+    <button type="button" class="pp-go" id="cartPpGo" disabled>Checkout</button>
+    <button type="button" class="pp-back" id="cartPpBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"></path></svg></button>
   </div>
 
   <main class="cart-page">
@@ -150,6 +170,9 @@ if (lastProductPage) {
   var fromProduct = false;
   try { fromProduct = /\/product\.html/.test(document.referrer || ""); } catch (e) {}
   if (!fromProduct) { cartBackButton.style.display = "none"; }
+  var ppGo = document.getElementById("cartPpGo"), ppBack = document.getElementById("cartPpBack");
+  if (ppGo) ppGo.addEventListener("click", function () { var b = document.getElementById("cartCheckoutButton"); if (b && !ppGo.disabled) b.click(); });
+  if (ppBack) ppBack.addEventListener("click", function () { if (history.length > 1) history.back(); else location.href = cartBackButton.href; });
   // Go back one step instead of opening the product again (that made a loop).
   cartBackButton.addEventListener("click", function (e) {
     if (fromProduct && history.length > 1) { e.preventDefault(); history.back(); }
@@ -373,6 +396,8 @@ if (lastProductPage) {
       btn.addEventListener("click", () => {
         if (any) window.location.href = "checkout.html";
       });
+      var go = document.getElementById("cartPpGo");
+      if (go) { go.disabled = !any; go.textContent = any ? "Checkout" : "Select an item"; }
     }
 
     drawSummary();
