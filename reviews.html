@@ -16,10 +16,10 @@
     main{padding:calc(60px + env(safe-area-inset-top,0px)) 16px 30px}
     .sum{display:flex;gap:18px;align-items:center;margin-bottom:10px}
     .big{font-size:44px;font-weight:800;line-height:1}
-    .st{position:relative;display:inline-block;font-size:18px;letter-spacing:1px;color:#cfcfcf;line-height:1}
-    .st::before{content:"\2605\2605\2605\2605\2605"}
-    .st i{position:absolute;left:0;top:0;bottom:0;overflow:hidden;width:0}
-    .st i::before{content:"\2605\2605\2605\2605\2605";color:#f5a000}
+    .rs {position: relative; display: inline-block; width: 5em; height: 1em; vertical-align: -0.12em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.7 5.9 6.4.7-4.8 4.4 1.3 6.3L12 17l-5.6 3.1 1.3-6.3L2.9 9.4l6.4-.7z' fill='none' stroke='%23ffb400' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") left center / 1em 1em repeat-x;}
+    .rs i {position: absolute; left: 0; top: 0; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.7 5.9 6.4.7-4.8 4.4 1.3 6.3L12 17l-5.6 3.1 1.3-6.3L2.9 9.4l6.4-.7z' fill='%23ffb400' stroke='%23ffb400' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") left center / 1em 1em repeat-x;}
+    #stars{font-size:22px}
+    .top .rs{font-size:15px}
     .cnt{font-size:13px;opacity:.7;margin-top:4px}
     .bars{flex:1}
     .bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0}
@@ -35,7 +35,6 @@
     h2{font-size:15px;margin:12px 0 6px}
     .it{padding:14px 0;border-top:1px solid rgba(0,0,0,.1)}
     .top{display:flex;justify-content:space-between;font-size:13px}
-    .top .s{color:#f5a000;letter-spacing:1px;font-size:16px}
     .it p{margin:6px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
     .pics{display:flex;gap:8px;margin-top:8px}
     .pics img{width:84px;height:84px;object-fit:cover;border-radius:10px}
@@ -58,7 +57,7 @@
   <main>
     <div id="top" hidden>
       <div class="sum">
-        <div><div class="big" id="avg"></div><span class="st" id="stars"><i></i></span><div class="cnt" id="cnt"></div></div>
+        <div><div class="big" id="avg"></div><span class="rs" id="stars"><i></i></span><div class="cnt" id="cnt"></div></div>
         <div class="bars" id="bars"></div>
       </div>
       <div class="ver">&#10003; All reviews are from verified purchases. Only buyers whose item was delivered can review.</div>
@@ -78,13 +77,13 @@
     var all = [], filter = "all", shown = 0, PAGE = 10;
     var $ = function (x) { return document.getElementById(x); };
     function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-    function stars(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+    function stars(n) { return '<span class="rs"><i style="width:' + (n * 20) + '%"></i></span>'; }
     function url(p) { return sb.storage.from("review-photos").getPublicUrl(p).data.publicUrl; }
     $("back").addEventListener("click", function () { if (history.length > 1) history.back(); else location.href = "product.html?id=" + encodeURIComponent(id); });
     function match(r) { return filter === "all" ? true : filter === "photos" ? (r.photos || []).length > 0 : r.rating === Number(filter); }
     function row(r) {
       var pics = (r.photos || []).map(function (p) { return '<img src="' + esc(url(p)) + '" alt="" loading="lazy">'; }).join("");
-      return '<div class="it"><div class="top"><span><span class="s">' + stars(r.rating) + '</span> ' + esc(r.reviewer_name) + '</span><span>' +
+      return '<div class="it"><div class="top"><span>' + stars(r.rating) + ' ' + esc(r.reviewer_name) + '</span><span>' +
         new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + '</span></div>' +
         (r.comment ? "<p>" + esc(r.comment) + "</p>" : "") + (pics ? '<div class="pics">' + pics + "</div>" : "") + "</div>";
     }
@@ -116,7 +115,7 @@
         all = (res && res.data) || [];
         if (!all.length) { $("empty").hidden = false; $("empty").textContent = "No reviews yet."; return; }
         var avg = all.reduce(function (a, r) { return a + r.rating; }, 0) / all.length;
-        $("avg").textContent = avg.toFixed(1);
+        $("avg").textContent = avg.toFixed(2);
         $("stars").firstElementChild.style.width = (avg / 5 * 100) + "%";
         $("cnt").textContent = all.length + (all.length === 1 ? " review" : " reviews");
         $("bars").innerHTML = [5, 4, 3, 2, 1].map(function (n) {
