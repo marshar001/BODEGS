@@ -385,7 +385,7 @@
 /* BODEGS: remember where you were on Cart, Explore, Orders, Category and Store (Home does its own, Profile is left out on purpose). */
 (function () {
   var file = location.pathname.split("/").pop();
-  if (!/^(cart|explore|orders|category|store)\.html$/.test(file)) return;
+  if (!/^(cart|explore|orders|category|store|product)\.html$/.test(file)) return;
   var key = "bodegsScroll:" + file + location.search;
   try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
   var saved = null;
@@ -393,6 +393,12 @@
     var raw = JSON.parse(sessionStorage.getItem(key) || "null");
     if (raw && raw.y > 20 && Date.now() - raw.t < 30 * 60 * 1000) saved = raw.y;
   } catch (e) {}
+  /* Product, category and store pages are opened fresh from a card, so they start at the top; only the Back button returns to the old spot. */
+  if (/^(product|category|store)\.html$/.test(file)) {
+    var navType = "";
+    try { navType = performance.getEntriesByType("navigation")[0].type; } catch (e) {}
+    if (navType !== "back_forward") saved = null;
+  }
   var ready = saved === null;   /* only start saving once the old spot has been restored */
   function save() {
     if (!ready) return;
