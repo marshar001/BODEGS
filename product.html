@@ -131,6 +131,17 @@
     .pp-box { padding: 14px 16px; }
     .pp-box .pp-price-row { margin: 0 0 6px; }
     .pp-box .verified-badge { margin: 0; }
+    .pp-rv-h { margin: 0 0 8px; font-size: 17px; }
+    .pp-rv-h span { font-weight: 600; font-size: 14px; color: #b45a00; }
+    .rv-item { padding: 12px 0; border-top: 1px solid rgba(0,0,0,.1); }
+    .rv-item:first-child { border-top: 0; }
+    .rv-top { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; }
+    .rv-top .st { color: #f5a000; letter-spacing: 1px; font-size: 15px; }
+    .rv-item p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .rv-pics { display: flex; gap: 8px; margin-top: 8px; }
+    .rv-pics img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; cursor: pointer; }
+    .rv-big { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.9); display: flex; align-items: center; justify-content: center; }
+    .rv-big img { max-width: 100%; max-height: 100%; }
     .pp-verify-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
     .pp-price-row { align-items: baseline; }
     .pp-box .pp-desc-box { margin: 0; padding-top: 12px; border-top: 1px solid rgba(23,59,50,.14); }
@@ -276,6 +287,12 @@
     </section>
 
     <!-- ===== RECOMMENDED ===== -->
+    <section class="pp-block pp-box" id="reviewsBox" hidden>
+      <h2 class="pp-rv-h">Reviews <span id="rvSummary"></span></h2>
+      <div id="rvList"></div>
+      <button type="button" id="rvMore" class="pp-toggle" hidden>Show more reviews</button>
+    </section>
+
     <section class="recommended" id="recommendedBox" hidden>
       <h2 class="pp-grid-title">YOU MAY ALSO LIKE</h2>
       <div class="products" id="recommendedGrid"></div>
@@ -354,6 +371,7 @@ function bodegsShowPrice(el, amount, cur) {
           : null;
         if (!product) { removeSkel(); showNotFound(); return; }
         render(product);
+        if (window.loadProductReviews) window.loadProductReviews(product.id);
       }
 
       function render(product) {
@@ -758,6 +776,46 @@ function bodegsShowPrice(el, amount, cur) {
         });
         $("recommendedBox").hidden = !picks.length;
       }
+
+
+      /* ----- reviews ----- */
+      (function () {
+        var shown = 0, rows = [], PAGE = 5;
+        function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+        function stars(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+        function draw() {
+          var next = rows.slice(shown, shown + PAGE);
+          $("rvList").insertAdjacentHTML("beforeend", next.map(function (r) {
+            var pics = (r.photos || []).map(function (p) {
+              var u = sb.storage.from("review-photos").getPublicUrl(p).data.publicUrl;
+              return '<img src="' + esc(u) + '" alt="" loading="lazy">';
+            }).join("");
+            return '<div class="rv-item"><div class="rv-top"><span><span class="st">' + stars(r.rating) + '</span> ' + esc(r.reviewer_name) + '</span><span>' +
+              new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + '</span></div>' +
+              (r.comment ? "<p>" + esc(r.comment) + "</p>" : "") + (pics ? '<div class="rv-pics">' + pics + "</div>" : "") + "</div>";
+          }).join(""));
+          shown += next.length;
+          $("rvMore").hidden = shown >= rows.length;
+        }
+        window.loadProductReviews = function (productId) {
+          if (typeof sb === "undefined" || !productId) return;
+          sb.from("reviews").select("rating,comment,photos,reviewer_name,created_at").eq("product_id", String(productId)).order("created_at", { ascending: false }).limit(60)
+            .then(function (res) {
+              rows = (res && res.data) || [];
+              if (!rows.length) return;
+              var avg = rows.reduce(function (a, r) { return a + r.rating; }, 0) / rows.length;
+              $("rvSummary").textContent = "★ " + avg.toFixed(1) + " (" + rows.length + ")";
+              $("reviewsBox").hidden = false;
+              draw();
+            }, function () {});
+        };
+        $("rvMore").addEventListener("click", draw);
+        $("rvList").addEventListener("click", function (e) {
+          if (e.target.tagName !== "IMG") return;
+          var d = document.createElement("div"); d.className = "rv-big"; d.innerHTML = '<img src="' + e.target.src + '" alt="">';
+          d.addEventListener("click", function () { d.remove(); }); document.body.appendChild(d);
+        });
+      })();
 
       // Wait for the database (products.js falls back to demo products if it cannot be reached).
       window.BODEGS.ready.then(boot);

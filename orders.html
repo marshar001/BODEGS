@@ -589,6 +589,14 @@
       margin-bottom: 10px;
     }
 
+    .od-rate { color: #b45a00; text-decoration: none; }
+    .rv-stars { display:flex; gap:6px; justify-content:center; margin:8px 0 10px; }
+    .od-confirm-box .rv-stars button { background:none !important; border:0 !important; padding:2px !important; width:auto !important; min-height:0 !important; margin:0 !important; font-size:36px !important; line-height:1 !important; color:#c9c9c9 !important; cursor:pointer; }
+    .od-confirm-box .rv-stars button.on { color:#f5a000 !important; }
+    .rv-photos { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0; }
+    .rv-photos .rv-ph { width:64px; height:64px; border-radius:10px; background:#eee center/cover no-repeat; position:relative; }
+    .rv-photos .rv-ph b { position:absolute; top:-6px; right:-6px; width:20px; height:20px; border-radius:50%; background:#a8372f; color:#fff; font-size:13px; line-height:20px; text-align:center; }
+    .od-confirm-box .rv-add { width:64px !important; height:64px !important; min-height:0 !important; margin:0 !important; padding:0 !important; border-radius:10px; border:1.5px dashed rgba(23,59,50,.45) !important; background:none !important; font-size:26px; color:inherit !important; cursor:pointer; }
     .od-report { margin: -4px 0 12px 66px; padding: 0; background: none; border: 0; color: #a8372f; font-size: 13px; font-weight: 700; text-decoration: underline; cursor: pointer; font-family: inherit; }
     .od-confirm-box select, .od-confirm-box textarea { width: 100%; box-sizing: border-box; margin: 6px 0; padding: 11px 12px; font: inherit; font-size: 14px; border: 1px solid rgba(23,59,50,.35); border-radius: 10px; background: transparent; color: inherit; }
 
@@ -1396,6 +1404,7 @@
           ${reportNote(p) ? `<p class="od-sub" style="margin:-4px 0 10px 66px">${escapeHTML(reportNote(p))}</p>` : ""}
           ${canMarkReturned(p) ? `<button type="button" class="od-report" data-returned="${escapeHTML(reportStatus[String(p.id)].id)}">I have sent it back</button>` : ""}
           ${canReject(order, p) ? `<button type="button" class="od-report" data-reject="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">Reject at the door (damaged or wrong)</button>` : ""}
+          ${(p.delivered && order.paid) ? `<button type="button" class="od-report od-rate" data-rate="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">★ Rate this item</button>` : ""}
           ${canReport(order, p) ? `<button type="button" class="od-report" data-report="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">Report a wrong item or hidden defect</button>` : ""}`;
       }).join("") : '<p class="od-sub">Order items unavailable</p>';
 
@@ -1494,6 +1503,78 @@
       if (up.error) throw up.error;
       return path;
     }
+
+
+    /* ---------- rate a delivered item (stars, comment, up to 3 photos) ---------- */
+    async function uploadReviewPhoto(file, itemId) {
+      const who = await sb.auth.getUser();
+      const uid = who && who.data && who.data.user && who.data.user.id;
+      if (!uid) throw new Error("not signed in");
+      const blob = await shrinkPhoto(file);
+      const path = uid + "/" + String(itemId).replace(/[^a-zA-Z0-9-]/g, "") + "-" + Date.now() + "-" + Math.floor(Math.random() * 1000) + ".jpg";
+      const up = await sb.storage.from("review-photos").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (up.error) throw up.error;
+      return path;
+    }
+    function reviewDialog(itemId, pname) {
+      const wrap = document.createElement("div");
+      wrap.className = "od-confirm";
+      wrap.innerHTML = `
+        <div class="od-confirm-box dk-skip" role="dialog" aria-modal="true">
+          <h3>Rate this item</h3>
+          <p>${escapeHTML(pname)}</p>
+          <div class="rv-stars" id="rvStars">${[1,2,3,4,5].map(n => `<button type="button" data-s="${n}" aria-label="${n} star">★</button>`).join("")}</div>
+          <textarea id="rvText" rows="3" maxlength="600" placeholder="Tell others about it (optional)"></textarea>
+          <div class="rv-photos" id="rvPhotos"></div>
+          <input type="file" id="rvFile" accept="image/*" hidden>
+          <p id="rvMsg" style="color:#a8372f;margin:0"></p>
+          <button type="button" class="od-yes">Post review</button>
+          <button type="button" class="od-no">Cancel</button>
+        </div>`;
+      document.body.appendChild(wrap);
+      const box = wrap.firstElementChild;
+      box.style.background = getComputedStyle(odSheet).backgroundColor;
+      let rating = 0, photos = [];
+      const stars = box.querySelector("#rvStars"), list = box.querySelector("#rvPhotos"), msg = box.querySelector("#rvMsg");
+      const fileIn = box.querySelector("#rvFile"), go = box.querySelector(".od-yes");
+      const urlOf = (path) => sb.storage.from("review-photos").getPublicUrl(path).data.publicUrl;
+      function paintStars() { stars.querySelectorAll("button").forEach(b => b.classList.toggle("on", Number(b.dataset.s) <= rating)); }
+      function paintPhotos() {
+        list.innerHTML = photos.map((x, i) => `<div class="rv-ph" style="background-image:url('${escapeHTML(urlOf(x))}')"><b data-rm="${i}">×</b></div>`).join("")
+          + (photos.length < 3 ? '<button type="button" class="rv-add" id="rvAdd">+</button>' : "");
+      }
+      stars.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { rating = Number(b.dataset.s); paintStars(); } });
+      list.addEventListener("click", e => {
+        const rm = e.target.closest("[data-rm]");
+        if (rm) { photos.splice(Number(rm.dataset.rm), 1); paintPhotos(); return; }
+        if (e.target.id === "rvAdd") fileIn.click();
+      });
+      fileIn.addEventListener("change", async () => {
+        const f = fileIn.files[0]; fileIn.value = "";
+        if (!f || photos.length >= 3) return;
+        msg.textContent = "Uploading photo...";
+        try { photos.push(await uploadReviewPhoto(f, itemId)); msg.textContent = ""; paintPhotos(); }
+        catch (e) { msg.textContent = "We could not upload the photo. Please try again."; }
+      });
+      box.querySelector(".od-no").addEventListener("click", () => wrap.remove());
+      go.addEventListener("click", async () => {
+        if (!rating) { msg.textContent = "Please tap the stars to rate."; return; }
+        go.disabled = true; go.textContent = "Posting...";
+        const { error } = await sb.rpc("submit_review", { p_item: String(itemId), p_rating: rating, p_comment: box.querySelector("#rvText").value, p_photos: photos });
+        if (error) { msg.textContent = /delivered/i.test(error.message || "") ? "You can review after the item is delivered." : "We could not post your review. Please try again."; go.disabled = false; go.textContent = "Post review"; return; }
+        box.innerHTML = '<h3>Thank you!</h3><p>Your review is now on the product page.</p><button type="button" class="od-no" style="width:100%">Close</button>';
+        box.querySelector(".od-no").addEventListener("click", () => wrap.remove());
+      });
+      paintStars(); paintPhotos();
+      // fill in an earlier review so the buyer can edit it
+      sb.from("reviews").select("rating,comment,photos").eq("order_item_id", String(itemId)).maybeSingle().then(r => {
+        if (r && r.data) { rating = r.data.rating; photos = r.data.photos || []; box.querySelector("#rvText").value = r.data.comment || ""; go.textContent = "Save changes"; paintStars(); paintPhotos(); }
+      });
+    }
+    document.addEventListener("click", function (event) {
+      const b = event.target.closest("[data-rate]");
+      if (b) reviewDialog(b.getAttribute("data-rate"), b.getAttribute("data-pname") || "this item");
+    });
 
     /* ---------- reject at the door, or report a wrong item / hidden defect (both need a photo) ---------- */
     function problemDialog(cfg) {
