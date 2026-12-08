@@ -589,7 +589,8 @@
       margin-bottom: 10px;
     }
 
-    .od-rate { color: #b45a00; text-decoration: none; }
+    .od-report.od-rate { display:inline-flex; align-items:center; gap:6px; margin:0 0 12px 66px; padding:8px 16px; border-radius:999px; border:1.5px solid #f5a000; background:rgba(245,160,0,.12); color:#8a5200; font-size:13px; font-weight:700; text-decoration:none; }
+    [data-theme=dark] .od-report.od-rate { color:#ffc34d; background:rgba(245,160,0,.16); }
     .rv-stars { display:flex; gap:6px; justify-content:center; margin:8px 0 10px; }
     .od-confirm-box .rv-stars button { background:none !important; border:0 !important; padding:2px !important; width:auto !important; min-height:0 !important; margin:0 !important; font-size:36px !important; line-height:1 !important; color:#c9c9c9 !important; cursor:pointer; }
     .od-confirm-box .rv-stars button.on { color:#f5a000 !important; }
@@ -1404,7 +1405,7 @@
           ${reportNote(p) ? `<p class="od-sub" style="margin:-4px 0 10px 66px">${escapeHTML(reportNote(p))}</p>` : ""}
           ${canMarkReturned(p) ? `<button type="button" class="od-report" data-returned="${escapeHTML(reportStatus[String(p.id)].id)}">I have sent it back</button>` : ""}
           ${canReject(order, p) ? `<button type="button" class="od-report" data-reject="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">Reject at the door (damaged or wrong)</button>` : ""}
-          ${(p.delivered && order.paid) ? `<button type="button" class="od-report od-rate" data-rate="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">★ Rate this item</button>` : ""}
+          ${(p.delivered && order.paid && !reportStatus[String(p.id)] && normaliseStatus(order.status) !== "cancelled") ? `<button type="button" class="od-report od-rate" data-rate="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}"><span style="color:#f5a000;font-size:15px">★</span> Rate this item</button>` : ""}
           ${canReport(order, p) ? `<button type="button" class="od-report" data-report="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">Report a wrong item or hidden defect</button>` : ""}`;
       }).join("") : '<p class="od-sub">Order items unavailable</p>';
 
