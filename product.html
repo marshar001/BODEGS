@@ -131,17 +131,21 @@
     .pp-box { padding: 14px 16px; }
     .pp-box .pp-price-row { margin: 0 0 6px; }
     .pp-box .verified-badge { margin: 0; }
-    .pp-rv-h { margin: 0 0 8px; font-size: 17px; }
-    .pp-rv-h span { font-weight: 600; font-size: 14px; color: #b45a00; }
-    .rv-item { padding: 12px 0; border-top: 1px solid rgba(0,0,0,.1); }
-    .rv-item:first-child { border-top: 0; }
-    .rv-top { display: flex; justify-content: space-between; font-size: 13px; opacity: .85; }
-    .rv-top .st { color: #f5a000; letter-spacing: 1px; font-size: 15px; }
-    .rv-item p { margin: 6px 0 0; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-    .rv-pics { display: flex; gap: 8px; margin-top: 8px; }
-    .rv-pics img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; cursor: pointer; }
-    .rv-big { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.9); display: flex; align-items: center; justify-content: center; }
-    .rv-big img { max-width: 100%; max-height: 100%; }
+    .rv-head { display: flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+    .rv-avg { font-size: 20px; font-weight: 800; }
+    .rv-cnt { font-size: 13px; opacity: .75; }
+    .rv-view { margin-left: auto; font-size: 13px; opacity: .7; }
+    .rv-starbar { position: relative; display: inline-block; font-size: 15px; letter-spacing: 1px; color: #cfcfcf; line-height: 1; }
+    .rv-starbar::before { content: "\2605\2605\2605\2605\2605"; }
+    .rv-starbar i { position: absolute; left: 0; top: 0; bottom: 0; overflow: hidden; width: 0; }
+    .rv-starbar i::before { content: "\2605\2605\2605\2605\2605"; color: #f5a000; }
+    .rv-ver { margin: 8px 0 4px; padding: 6px 10px; border-radius: 8px; background: rgba(23,59,50,.08); color: #1f6b3a; font-size: 12px; font-weight: 600; }
+    .rv-item { padding: 8px 0 0; }
+    .rv-top { display: flex; justify-content: space-between; font-size: 12px; opacity: .85; }
+    .rv-top .st { color: #f5a000; letter-spacing: 1px; font-size: 13px; }
+    .rv-item p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+    .rv-pics { display: flex; gap: 6px; margin-top: 6px; }
+    .rv-pics img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; }
     .pp-verify-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
     .pp-price-row { align-items: baseline; }
     .pp-box .pp-desc-box { margin: 0; padding-top: 12px; border-top: 1px solid rgba(23,59,50,.14); }
@@ -288,9 +292,14 @@
 
     <!-- ===== RECOMMENDED ===== -->
     <section class="pp-block pp-box" id="reviewsBox" hidden>
-      <h2 class="pp-rv-h">Reviews <span id="rvSummary"></span></h2>
+      <a class="rv-head" id="rvHead" href="reviews.html">
+        <span class="rv-avg" id="rvAvg"></span>
+        <span class="rv-starbar" id="rvStarsTop"><i></i></span>
+        <span class="rv-cnt" id="rvCnt"></span>
+        <span class="rv-view">View more &rsaquo;</span>
+      </a>
+      <div class="rv-ver">&#10003; All reviews are from verified purchases</div>
       <div id="rvList"></div>
-      <button type="button" id="rvMore" class="pp-toggle" hidden>Show more reviews</button>
     </section>
 
     <section class="recommended" id="recommendedBox" hidden>
@@ -778,43 +787,33 @@ function bodegsShowPrice(el, amount, cur) {
       }
 
 
-      /* ----- reviews ----- */
+      /* ----- reviews: one short review here, the rest on reviews.html ----- */
       (function () {
-        var shown = 0, rows = [], PAGE = 5;
         function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-        function stars(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
-        function draw() {
-          var next = rows.slice(shown, shown + PAGE);
-          $("rvList").insertAdjacentHTML("beforeend", next.map(function (r) {
-            var pics = (r.photos || []).map(function (p) {
-              var u = sb.storage.from("review-photos").getPublicUrl(p).data.publicUrl;
-              return '<img src="' + esc(u) + '" alt="" loading="lazy">';
-            }).join("");
-            return '<div class="rv-item"><div class="rv-top"><span><span class="st">' + stars(r.rating) + '</span> ' + esc(r.reviewer_name) + '</span><span>' +
-              new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + '</span></div>' +
-              (r.comment ? "<p>" + esc(r.comment) + "</p>" : "") + (pics ? '<div class="rv-pics">' + pics + "</div>" : "") + "</div>";
-          }).join(""));
-          shown += next.length;
-          $("rvMore").hidden = shown >= rows.length;
-        }
+        function stars(n) { return "\u2605\u2605\u2605\u2605\u2605".slice(0, n) + "\u2606\u2606\u2606\u2606\u2606".slice(0, 5 - n); }
         window.loadProductReviews = function (productId) {
           if (typeof sb === "undefined" || !productId) return;
-          sb.from("reviews").select("rating,comment,photos,reviewer_name,created_at").eq("product_id", String(productId)).order("created_at", { ascending: false }).limit(60)
-            .then(function (res) {
-              rows = (res && res.data) || [];
-              if (!rows.length) return;
-              var avg = rows.reduce(function (a, r) { return a + r.rating; }, 0) / rows.length;
-              $("rvSummary").textContent = "★ " + avg.toFixed(1) + " (" + rows.length + ")";
-              $("reviewsBox").hidden = false;
-              draw();
-            }, function () {});
+          var id = String(productId);
+          $("rvHead").href = "reviews.html?id=" + encodeURIComponent(id);
+          sb.rpc("product_review_stats", { p_product_id: id }).then(function (st) {
+            var d = st && st.data; d = Array.isArray(d) ? d[0] : d;
+            if (!d || !d.review_count) return;
+            sb.from("reviews").select("rating,comment,photos,reviewer_name,created_at").eq("product_id", id).order("created_at", { ascending: false }).limit(1)
+              .then(function (res) {
+                var r = res && res.data && res.data[0]; if (!r) return;
+                $("rvAvg").textContent = Number(d.avg_rating).toFixed(1);
+                $("rvStarsTop").firstElementChild.style.width = (Number(d.avg_rating) / 5 * 100) + "%";
+                $("rvCnt").textContent = "(" + d.review_count + ")";
+                var pics = (r.photos || []).slice(0, 3).map(function (p) {
+                  return '<img src="' + esc(sb.storage.from("review-photos").getPublicUrl(p).data.publicUrl) + '" alt="" loading="lazy">';
+                }).join("");
+                $("rvList").innerHTML = '<div class="rv-item"><div class="rv-top"><span><span class="st">' + stars(r.rating) + '</span> ' + esc(r.reviewer_name) + '</span><span>' +
+                  new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + '</span></div>' +
+                  (r.comment ? "<p>" + esc(r.comment) + "</p>" : "") + (pics ? '<div class="rv-pics">' + pics + "</div>" : "") + "</div>";
+                $("reviewsBox").hidden = false;
+              }, function () {});
+          }, function () {});
         };
-        $("rvMore").addEventListener("click", draw);
-        $("rvList").addEventListener("click", function (e) {
-          if (e.target.tagName !== "IMG") return;
-          var d = document.createElement("div"); d.className = "rv-big"; d.innerHTML = '<img src="' + e.target.src + '" alt="">';
-          d.addEventListener("click", function () { d.remove(); }); document.body.appendChild(d);
-        });
       })();
 
       // Wait for the database (products.js falls back to demo products if it cannot be reached).

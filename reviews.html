@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="cartkey.js?v=1"></script>
+  <script src="dark.js?v=8"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BODEGS | Reviews</title>
+  <style>
+    *{box-sizing:border-box}
+    [hidden]{display:none !important}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:#faf8f2;color:#111}
+    .rv-bar{position:fixed;top:0;left:0;right:0;z-index:5;height:calc(48px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);display:flex;align-items:center;justify-content:center;background:#faf8f2;border-bottom:1px solid rgba(0,0,0,.16)}
+    .rv-bar h1{margin:0;font-size:17px}
+    .rv-bar button{position:absolute;left:8px;bottom:4px;width:40px;height:40px;border:0;background:none;font-size:26px;color:inherit;cursor:pointer}
+    main{padding:calc(60px + env(safe-area-inset-top,0px)) 16px 30px}
+    .sum{display:flex;gap:18px;align-items:center;margin-bottom:10px}
+    .big{font-size:44px;font-weight:800;line-height:1}
+    .st{position:relative;display:inline-block;font-size:18px;letter-spacing:1px;color:#cfcfcf;line-height:1}
+    .st::before{content:"\2605\2605\2605\2605\2605"}
+    .st i{position:absolute;left:0;top:0;bottom:0;overflow:hidden;width:0}
+    .st i::before{content:"\2605\2605\2605\2605\2605";color:#f5a000}
+    .cnt{font-size:13px;opacity:.7;margin-top:4px}
+    .bars{flex:1}
+    .bar{display:flex;align-items:center;gap:8px;font-size:12px;margin:3px 0}
+    .bar div{flex:1;height:6px;border-radius:3px;background:rgba(0,0,0,.1);overflow:hidden}
+    .bar div b{display:block;height:100%;background:#f5a000}
+    .ver{margin:10px 0;padding:8px 12px;border-radius:10px;background:rgba(31,107,58,.1);color:#1f6b3a;font-size:13px;font-weight:600}
+    .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}
+    .chips::-webkit-scrollbar{display:none}
+    .chips button{flex:none;padding:7px 14px;border-radius:20px;border:1px solid rgba(0,0,0,.25);background:none;font:inherit;font-size:13px;color:inherit;cursor:pointer}
+    .chips button.on{background:#173b32;border-color:#173b32;color:#fff}
+    .photos{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+    .photos img{flex:none;width:76px;height:76px;object-fit:cover;border-radius:10px}
+    h2{font-size:15px;margin:12px 0 6px}
+    .it{padding:14px 0;border-top:1px solid rgba(0,0,0,.1)}
+    .top{display:flex;justify-content:space-between;font-size:13px}
+    .top .s{color:#f5a000;letter-spacing:1px;font-size:16px}
+    .it p{margin:6px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+    .pics{display:flex;gap:8px;margin-top:8px}
+    .pics img{width:84px;height:84px;object-fit:cover;border-radius:10px}
+    .more{display:block;width:100%;margin-top:12px;padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,.25);background:none;font:inherit;font-weight:700;color:inherit;cursor:pointer}
+    .empty{text-align:center;opacity:.7;padding:30px 0}
+    .big-img{position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+    .big-img img{max-width:100%;max-height:100%}
+    [data-theme=dark] body{background:#1b1b1b !important;color:#f2f2f2 !important}
+    [data-theme=dark] .rv-bar{background:#1b1b1b;border-color:rgba(255,255,255,.14)}
+    [data-theme=dark] .chips button{border-color:rgba(255,255,255,.3)}
+    [data-theme=dark] .chips button.on{background:#2f6b58;border-color:#2f6b58}
+    [data-theme=dark] .it,[data-theme=dark] .bar div{border-color:rgba(255,255,255,.12)}
+    [data-theme=dark] .bar div{background:rgba(255,255,255,.14)}
+    [data-theme=dark] .ver{background:rgba(120,200,150,.14);color:#7fd6a1}
+    [data-theme=dark] .more{border-color:rgba(255,255,255,.3)}
+  </style>
+</head>
+<body>
+  <div class="rv-bar"><button type="button" id="back" aria-label="Back">&#8249;</button><h1>Reviews</h1></div>
+  <main>
+    <div id="top" hidden>
+      <div class="sum">
+        <div><div class="big" id="avg"></div><span class="st" id="stars"><i></i></span><div class="cnt" id="cnt"></div></div>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div class="ver">&#10003; All reviews are from verified purchases. Only buyers whose item was delivered can review.</div>
+      <div class="chips" id="chips"></div>
+      <div id="photoWrap" hidden><h2>Photos from buyers</h2><div class="photos" id="photos"></div></div>
+      <h2 id="listH">Reviews</h2>
+    </div>
+    <div id="list"></div>
+    <button class="more" id="more" hidden>Show more reviews</button>
+    <p class="empty" id="empty" hidden>No reviews yet.</p>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script>
+  (function () {
+    var id = new URLSearchParams(location.search).get("id") || "";
+    var all = [], filter = "all", shown = 0, PAGE = 10;
+    var $ = function (x) { return document.getElementById(x); };
+    function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function stars(n) { return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n); }
+    function url(p) { return sb.storage.from("review-photos").getPublicUrl(p).data.publicUrl; }
+    $("back").addEventListener("click", function () { if (history.length > 1) history.back(); else location.href = "product.html?id=" + encodeURIComponent(id); });
+    function match(r) { return filter === "all" ? true : filter === "photos" ? (r.photos || []).length > 0 : r.rating === Number(filter); }
+    function row(r) {
+      var pics = (r.photos || []).map(function (p) { return '<img src="' + esc(url(p)) + '" alt="" loading="lazy">'; }).join("");
+      return '<div class="it"><div class="top"><span><span class="s">' + stars(r.rating) + '</span> ' + esc(r.reviewer_name) + '</span><span>' +
+        new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + '</span></div>' +
+        (r.comment ? "<p>" + esc(r.comment) + "</p>" : "") + (pics ? '<div class="pics">' + pics + "</div>" : "") + "</div>";
+    }
+    function draw(reset) {
+      var rows = all.filter(match);
+      if (reset) { $("list").innerHTML = ""; shown = 0; }
+      var next = rows.slice(shown, shown + PAGE);
+      $("list").insertAdjacentHTML("beforeend", next.map(row).join(""));
+      shown += next.length;
+      $("more").hidden = shown >= rows.length;
+      $("empty").hidden = rows.length > 0; $("empty").textContent = "No reviews match this filter.";
+    }
+    function chips() {
+      var withPics = all.filter(function (r) { return (r.photos || []).length; }).length;
+      var c = [["all", "All (" + all.length + ")"], ["photos", "With photos (" + withPics + ")"]];
+      for (var n = 5; n >= 1; n--) c.push([String(n), n + " ★ (" + all.filter(function (r) { return r.rating === n; }).length + ")"]);
+      $("chips").innerHTML = c.map(function (x) { return '<button type="button" data-f="' + x[0] + '"' + (x[0] === filter ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("");
+    }
+    $("chips").addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; filter = b.dataset.f; chips(); draw(true); });
+    $("more").addEventListener("click", function () { draw(false); });
+    document.addEventListener("click", function (e) {
+      if (e.target.tagName !== "IMG" || !e.target.closest(".pics,.photos")) return;
+      var d = document.createElement("div"); d.className = "big-img"; d.innerHTML = '<img src="' + e.target.src + '" alt="">';
+      d.addEventListener("click", function () { d.remove(); }); document.body.appendChild(d);
+    });
+    if (!id) { $("empty").hidden = false; $("empty").textContent = "No reviews yet."; return; }
+    sb.from("reviews").select("rating,comment,photos,reviewer_name,created_at").eq("product_id", id).order("created_at", { ascending: false }).limit(200)
+      .then(function (res) {
+        all = (res && res.data) || [];
+        if (!all.length) { $("empty").hidden = false; $("empty").textContent = "No reviews yet."; return; }
+        var avg = all.reduce(function (a, r) { return a + r.rating; }, 0) / all.length;
+        $("avg").textContent = avg.toFixed(1);
+        $("stars").firstElementChild.style.width = (avg / 5 * 100) + "%";
+        $("cnt").textContent = all.length + (all.length === 1 ? " review" : " reviews");
+        $("bars").innerHTML = [5, 4, 3, 2, 1].map(function (n) {
+          var c = all.filter(function (r) { return r.rating === n; }).length;
+          return '<div class="bar"><span>' + n + '★</span><div><b style="width:' + (c / all.length * 100) + '%"></b></div><span>' + c + "</span></div>";
+        }).join("");
+        var ph = []; all.forEach(function (r) { (r.photos || []).forEach(function (p) { ph.push(p); }); });
+        if (ph.length) { $("photoWrap").hidden = false; $("photos").innerHTML = ph.slice(0, 20).map(function (p) { return '<img src="' + esc(url(p)) + '" alt="" loading="lazy">'; }).join(""); }
+        $("top").hidden = false; chips(); draw(true);
+      }, function () { $("empty").hidden = false; });
+  })();
+  </script>
+</body>
+</html>
