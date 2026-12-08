@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme.css?v=20261031">
   <script src="theme.js?v=20261031" defer></script>
-  <script src="card-cart.js?v=3"></script>
+  <script src="card-cart.js?v=4"></script>
   <style>
     /* fixed compact top bar: back button + title */
     .cart-topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: calc(48px + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); display: flex; align-items: center; justify-content: center; background: var(--cream, #f4f1ea); border-bottom: 1px solid rgba(0,0,0,.16); box-shadow: 0 2px 6px rgba(0,0,0,.05); }
@@ -64,7 +64,6 @@
 
   <div class="recently-viewed-header">
     <h2>Recently Viewed</h2>
-    <a href="explore.html">View all</a>
   </div>
 
   <div class="products" id="recentlyViewedGrid"></div>
@@ -146,6 +145,12 @@ const lastProductPage =
 if (lastProductPage) {
   cartBackButton.href = lastProductPage;
 }
+// The back arrow is only for people who arrived from a product page.
+(function () {
+  var fromProduct = false;
+  try { fromProduct = /\/product\.html/.test(document.referrer || ""); } catch (e) {}
+  if (!fromProduct) { cartBackButton.style.display = "none"; }
+})();
     const recentlyViewedGrid =
       document.getElementById("recentlyViewedGrid");
 
@@ -157,7 +162,7 @@ if (lastProductPage) {
     // if a product can no longer be found, the saved name, photo and price are used.
     function showRecentlyViewed() {
       recentlyViewedGrid.textContent = "";
-      recentlyViewedProducts.forEach(saved => {
+      recentlyViewedProducts.slice(0, 12).forEach(saved => {
         const id = (String(saved.url || "").match(/id=([^&]+)/) || [])[1];
         let full = null;
         try {

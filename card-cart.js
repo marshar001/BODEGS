@@ -136,7 +136,7 @@
       var h = document.createElement("h3"); h.textContent = p.name || ""; a.appendChild(h);
       var pr = document.createElement("p"); showPrice(pr, p); a.appendChild(pr);
       var so = window.BODEGS && window.BODEGS.saleOld ? window.BODEGS.saleOld(p) : null;
-      if (so) { pr.style.setProperty("color", "#d9480f", "important"); pr.appendChild(so); var st2 = window.BODEGS.saleText(p); if (st2) { st2.style.margin = "-1px 3px 4px"; a.appendChild(st2); } }
+      if (so) { pr.style.setProperty("color", "#d9480f", "important"); pr.appendChild(document.createTextNode(" ")); pr.appendChild(so); var st2 = window.BODEGS.saleText(p); if (st2) { st2.style.margin = "-1px 3px 4px"; a.appendChild(st2); } }
       if (p.description) { var d = document.createElement("small"); d.textContent = p.description; a.appendChild(d); }
       if (p.productVerified) { var v = document.createElement("small"); v.textContent = "\u2713 BODEGS verified"; a.appendChild(v); }
       return a;

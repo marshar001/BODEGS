@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="theme.css?v=20261031">
   <script src="theme.js?v=20261031" defer></script>
-  <script src="card-cart.js?v=3"></script>
+  <script src="card-cart.js?v=4"></script>
   <style>
     #trendingSection[hidden] { display: none; }
     .trending-row .trending-card { position: relative; overflow: hidden; }
@@ -820,7 +820,7 @@ function bodegsShowPrice(el, amount, cur) {
           const saleOld = window.BODEGS && window.BODEGS.saleOld ? window.BODEGS.saleOld(product) : null;
           if (saleOld) {
             price.style.setProperty("color", "#d9480f", "important");
-            price.appendChild(saleOld);
+            price.appendChild(document.createTextNode(" ")); price.appendChild(saleOld);
             const saleTxt = window.BODEGS.saleText(product);
             if (saleTxt) { saleTxt.style.margin = "-1px 3px 4px"; card.appendChild(saleTxt); }
           }
