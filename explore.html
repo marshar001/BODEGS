@@ -759,8 +759,35 @@ function bodegsShowPrice(el, amount, cur) {
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function tile(it, dep, sub) {
     var dept = dep.title;
-    return '<a class="ex-type" href="' + esc(href(it, dep)) + '"><div class="explore-category-image"><img src="' + esc(it[1]) + '" alt="' + esc(dept + " " + it[0]) + '" loading="lazy"></div><span class="explore-category-name">' + esc(it[0]) + "</span>" +
+    return '<a class="ex-type" data-cat="' + esc(it[2]) + '" data-aud="' + esc(dep.aud || "") + '" data-type="' + esc(it[3]) + '" href="' + esc(href(it, dep)) + '"><div class="explore-category-image"><img src="' + esc(it[1]) + '" alt="' + esc(dept + " " + it[0]) + '" loading="lazy"></div><span class="explore-category-name">' + esc(it[0]) + "</span>" +
       (sub ? '<span style="display:block;padding:0 3px;font-size:10.5px;opacity:.65">' + esc(sub) + "</span>" : "") + "</a>";
+  }
+
+
+  // Each tile shows the picture of a real product of that kind (newest first).
+  // If no product matches yet, it keeps the stock photo.
+  function audOk(p, aud) {
+    if (!aud) return true;
+    var a = p.audience || "";
+    if (!a || a === "Unisex") return aud === "Men" || aud === "Women";
+    return a === aud;
+  }
+  function fillTileImages() {
+    if (!window.BODEGS || !BODEGS.ready) return;
+    BODEGS.ready.then(function () {
+      var all = (BODEGS.getAllProducts && BODEGS.getAllProducts()) || [];
+      grid.querySelectorAll(".ex-type").forEach(function (a) {
+        var cat = a.dataset.cat.toLowerCase(), aud = a.dataset.aud, type = a.dataset.type.toLowerCase();
+        var hit = all.filter(function (p) {
+          return p.images && p.images[0]
+            && (!cat || String(p.category).toLowerCase() === cat)
+            && audOk(p, aud)
+            && (!type || String(p.subtype || "").toLowerCase() === type);
+        })[0];
+        var img = a.querySelector("img");
+        if (hit && img) { img.src = hit.images[0]; img.style.objectFit = "cover"; img.style.objectPosition = "center center"; }
+      });
+    });
   }
 
   function show(id) {
@@ -775,6 +802,7 @@ function bodegsShowPrice(el, amount, cur) {
       document.getElementById("deptSub").textContent = d.sub;
       grid.innerHTML = d.items.map(function (it) { return tile(it, d); }).join("");
       document.getElementById("deptEmpty").hidden = true;
+      fillTileImages();
     }
   }
   window.exploreShowDept = show;
@@ -803,6 +831,7 @@ function bodegsShowPrice(el, amount, cur) {
     document.getElementById("deptSub").textContent = "";
     grid.innerHTML = hits.join("");
     document.getElementById("deptEmpty").hidden = hits.length > 0;
+    fillTileImages();
   });
 
   show(current);
