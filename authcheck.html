@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BODEGS sign-in check</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:20px;background:#faf8f2;color:#111}button{width:100%;padding:14px;border-radius:12px;border:0;background:#173b32;color:#fff;font:700 16px system-ui;margin:8px 0}pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid #ddd;border-radius:10px;padding:12px;font-size:13px}</style></head>
+<body>
+<h2>Sign-in check</h2>
+<p>Tap the button, choose your Google account, then come back to this page and send a screenshot of the box below.</p>
+<button id="g">Test Continue with Google</button>
+<button id="o" style="background:#555">Sign out of this test</button>
+<pre id="out">Loading...</pre>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+<script>
+(async function () {
+  const out = document.getElementById("out"); const lines = [];
+  const L = (t) => { lines.push(t); out.textContent = lines.join("\n"); };
+  const names = (s) => Array.from(new URLSearchParams(s.replace(/^[#?]/, "")).keys()).join(", ") || "(none)";
+  L("Page: " + location.origin + location.pathname);
+  L("Address bar has (names only): query = " + names(location.search) + " | hash = " + names(location.hash));
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const e = q.get("error_description") || h.get("error_description") || q.get("error") || h.get("error");
+  if (e) L("ERROR from sign-in: " + e);
+  try {
+    const { data, error } = await sb.auth.getSession();
+    L("Session: " + (data && data.session ? "YES, signed in as " + data.session.user.email + " via " + ((data.session.user.app_metadata || {}).provider || "?") : "NO session"));
+    if (error) L("getSession error: " + error.message);
+    const u = await sb.auth.getUser();
+    L("getUser: " + (u.data && u.data.user ? "ok" : "no user") + (u.error ? " | error: " + u.error.message : ""));
+  } catch (x) { L("Crash: " + x.message); }
+  L("supabase-js version: " + (window.supabase && window.supabase.version ? window.supabase.version : "unknown"));
+  L("Stored login keys: " + Object.keys(localStorage).filter((k) => k.indexOf("sb-") === 0).join(", "));
+  document.getElementById("g").onclick = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } }).then((r) => { if (r.error) L("Start error: " + r.error.message); });
+  document.getElementById("o").onclick = async () => { await sb.auth.signOut(); location.href = location.pathname; };
+})();
+</script></body></html>
