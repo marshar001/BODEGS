@@ -360,8 +360,22 @@
           <option>Knitwear</option><option>Co-ords</option><option>Bags</option>
           <option>Shoes</option><option>Watches</option><option>Jewelry</option>
           <option>Accessories</option><option>Polo Shirts</option>
+          <option>Dresses</option><option>Skirts</option>
           <option>Underwear</option><option>Sports &amp; Outdoor</option>
         </select>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="pAudience">Who is it for?</label>
+        <select id="pAudience">
+          <option value="">Choose one</option>
+          <option>Men</option><option>Women</option><option>Kids</option><option>Baby</option><option>Unisex</option>
+        </select>
+      </div>
+
+      <div class="field" id="typeField" hidden>
+        <label class="lbl" for="pSubtype">Type</label>
+        <select id="pSubtype"></select>
       </div>
 
       <div class="field">
@@ -1245,10 +1259,23 @@
     });
   }
 
+  const TYPES = {
+    "Shoes": ["Sneakers", "Loafers", "Boots", "Canvas", "Flip-flops", "Sandals", "Formal", "Heels", "Flats", "Wedges", "School shoes", "Booties", "Soft sole", "Other"],
+    "Underwear": ["Boxers", "Briefs", "Vests", "Socks", "Bras", "Panties", "Camisoles", "Shapewear", "Other"]
+  };
+  function syncTypeField(keep) {
+    const list = TYPES[$("pCategory").value];
+    $("typeField").hidden = !list;
+    $("pSubtype").innerHTML = list ? '<option value="">Choose one</option>' + list.map((x) => "<option>" + x + "</option>").join("") : "";
+    if (list && keep) $("pSubtype").value = keep;
+  }
+  $("pCategory").addEventListener("change", () => syncTypeField(""));
+
   async function loadProducts() {
     const BASE = "id, name, description, price_ngn, category, condition, inventory, images, colors, image_url, active, created_at";
     const ask = (cols) => sb.from("products").select(cols).eq("seller_id", seller.id).order("created_at", { ascending: false });
-    let { data, error } = await ask(BASE + ", approval_status, approval_note, sizes, material, composition, fit, care");
+    let { data, error } = await ask(BASE + ", approval_status, approval_note, sizes, material, composition, fit, care, audience, subtype");
+    if (error) ({ data, error } = await ask(BASE + ", approval_status, approval_note, sizes, material, composition, fit, care"));
     if (error) ({ data, error } = await ask(BASE + ", sizes, material, composition, fit, care"));   // approval columns not added to the database yet
     if (error) ({ data, error } = await ask(BASE));   // detail columns not added to the database yet
     if (error) { setNotice("Could not load your products. Please check your connection and refresh."); return false; }
@@ -1296,6 +1323,8 @@
     $("pPrice").value = p ? Math.round(Number(p.price_ngn)) : "";
     $("pQty").value = p ? p.inventory : 1;
     $("pCategory").value = p ? p.category : "";
+    $("pAudience").value = p && p.audience ? p.audience : "";
+    syncTypeField(p && p.subtype ? p.subtype : "");
     $("pCondition").value = p && p.condition ? p.condition : "";
     $("pDesc").value = p ? (p.description || "") : "";
     const savedSizes = p && Array.isArray(p.sizes) ? p.sizes : [];
@@ -1456,6 +1485,8 @@
     if (price > 100000000) return "That price is too high. Please check it.";
     if (qtyText === "" || !Number.isInteger(qty) || qty < 0 || qty > 99) return "Quantity must be a whole number from 0 to 99.";
     if (!$("pCategory").value) return "Please choose a category.";
+    if (!$("pAudience").value) return "Please choose who the item is for.";
+    if (!$("typeField").hidden && !$("pSubtype").value) return "Please choose the type of " + $("pCategory").value.toLowerCase() + ".";
     if (!$("pCondition").value) return "Please choose the item's condition.";
     return null;
   }
@@ -1491,6 +1522,8 @@
         description: $("pDesc").value.trim(),
         price_ngn: Math.round(Number($("pPrice").value)),
         category: $("pCategory").value,
+        audience: $("pAudience").value,
+        subtype: $("typeField").hidden ? null : $("pSubtype").value,
         condition: $("pCondition").value,
         inventory: Number($("pQty").value),
         sizes: collectSizes(),
