@@ -125,6 +125,7 @@ function bodegsShowPrice(el, amount, cur) {
       var active = "";        // "" means the all-categories index
       var sortMode = "new";
       var term = "";
+      var qWord = (new URLSearchParams(location.search).get("q") || "").toLowerCase().trim();  // from Explore, e.g. "loafer"
       var loaded = false;
 
       // Back arrow: go back if the visitor came from our own site.
@@ -139,7 +140,15 @@ function bodegsShowPrice(el, amount, cur) {
         var wanted = (new URLSearchParams(location.search).get("cat") || "").toLowerCase();
         var hit = CATEGORIES.filter(function (c) { return c[0].toLowerCase() === wanted; })[0];
         active = hit ? hit[0] : "";
+        qWord = (new URLSearchParams(location.search).get("q") || "").toLowerCase().trim();
       }
+      function stem(w) { return w.replace(/(es|s)$/, ""); }
+      function matchesQ(p) {
+        if (!qWord) { return true; }
+        var hay = (p.name + " " + (p.description || "") + " " + p.category).toLowerCase();
+        return qWord.split(/\s+/).every(function (w) { return hay.indexOf(stem(w)) !== -1; });
+      }
+      function pageLabel() { return active || (qWord ? qWord.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : ""); }
 
       function circle(entry, isActive) {
         var item = document.createElement("div");
@@ -181,7 +190,7 @@ function bodegsShowPrice(el, amount, cur) {
       }
 
       function choose(name, push) {
-        active = name;
+        active = name; qWord = "";
         // replace (not push) so Back always returns to the page the shopper came from, not the last category
         if (push) { history.replaceState({}, "", "category.html?cat=" + encodeURIComponent(name)); }
         show();
@@ -204,7 +213,8 @@ function bodegsShowPrice(el, amount, cur) {
         }
 
         var items = window.BODEGS.getAllProducts().filter(function (p) {
-          if (String(p.category).toLowerCase() !== active.toLowerCase()) { return false; }
+          if (active && String(p.category).toLowerCase() !== active.toLowerCase()) { return false; }
+          if (!matchesQ(p)) { return false; }
           if (!term) { return true; }
           return (p.name + " " + (p.sellerName || "")).toLowerCase().indexOf(term) !== -1;
         });
@@ -227,15 +237,15 @@ function bodegsShowPrice(el, amount, cur) {
           note.hidden = true;
         } else {
           note.textContent = term
-            ? "No " + active + " items match your search."
-            : "No " + active + " items yet. Check back soon, or browse another category above.";
+            ? "No " + pageLabel() + " items match your search."
+            : "No " + pageLabel() + " items yet. Sellers are adding more every day. Check back soon, or browse another category.";
           note.hidden = false;
         }
       }
 
       function show() {
         buildCircles();
-        if (!active) {
+        if (!active && !qWord) {
           document.title = "Categories — BODEGS";
           $("cpListBox").hidden = true;
           $("cpIndexBox").hidden = false;
@@ -246,11 +256,11 @@ function bodegsShowPrice(el, amount, cur) {
           CATEGORIES.forEach(function (entry) { index.appendChild(circle(entry, false)); });
           return;
         }
-        document.title = active + " — BODEGS";
+        document.title = pageLabel() + " — BODEGS";
         $("cpIndexBox").hidden = true;
-        $("cpCircles").hidden = false;
+        $("cpCircles").hidden = !active;
         $("cpListBox").hidden = false;
-        $("cpSearch").placeholder = active;
+        $("cpSearch").placeholder = pageLabel();
         renderList();
       }
 
@@ -266,14 +276,14 @@ function bodegsShowPrice(el, amount, cur) {
 
       $("cpSearch").addEventListener("input", function () {
         term = this.value.toLowerCase().trim();
-        if (active) { renderList(); }
+        if (active || qWord) { renderList(); }
       });
 
       window.addEventListener("popstate", function () { readCategory(); show(); });
 
       readCategory();
       show();
-      window.BODEGS.ready.then(function () { loaded = true; if (active) { renderList(); } });
+      window.BODEGS.ready.then(function () { loaded = true; if (active || qWord) { renderList(); } });
     })();
   </script>
 </body>

@@ -196,6 +196,12 @@
     /* Trending Styles uses the same box style as the products */
 
 
+    .explore-tabs { max-height: calc(100vh - 160px - 96px); max-height: calc(100dvh - 160px - 96px); overflow-y: auto !important; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 20px !important; }
+    .explore-tab { padding: 9px 4px !important; }
+    button.explore-tab { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .explore-section[hidden] { display: none !important; }
+    .ex-type { display: block; text-decoration: none; color: inherit; min-width: 0; }
+    .ex-type .explore-category-name { font-size: 12px; }
     /* ---- Makeover: same raised panels, thin lines and soft shadows as the home screen ---- */
     .explore-section {
       margin: 4px 2px 14px 0; padding: 12px 8px 10px;
@@ -410,595 +416,23 @@
 
   <div class="explore-body">
 
-    <nav class="explore-tabs">
-
-    <a
-      href="#men"
-      class="explore-tab active"
-    >
-      Men
-    </a>
-
-    <a
-      href="#women"
-      class="explore-tab"
-    >
-      Women
-    </a>
-
-    <a
-      href="#kids"
-      class="explore-tab"
-    >
-      Kids
-    </a>
-
-    <a
-      href="#trending"
-      class="explore-tab"
-    >
-      Trending Styles
-    </a>
-
-    </nav>
+    <nav class="explore-tabs" id="exTabs"></nav>
 
   <div class="explore-content">
 
-  <section
-    class="explore-section"
-    id="men"
-  >
-
+  <section class="explore-section" id="deptPanel">
     <div class="explore-section-heading">
-
-      <h2>Men's</h2>
-
-      <span>Fashion for men</span>
-
+      <h2 id="deptTitle"></h2>
+      <span id="deptSub"></span>
     </div>
-
-
-    <div class="explore-categories">
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men tops"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-tops.jpg"
-            alt="Men's Tops"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Tops
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men shirts"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shirts-new.jpg"
-            alt="Men's Shirts"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shirts
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men outerwear"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-outerwear.jpg"
-            alt="Men's Outerwear"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Outerwear
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men denim"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-denim.jpg"
-            alt="Men's Denim"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Denim
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men native"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-native.jpg"
-            alt="Men's Native"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Native
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men shorts"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shorts-1.jpg"
-            alt="Men's Shorts"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shorts
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men knitwear"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-knitwear.jpg"
-            alt="Men's Knitwear"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Knitwear
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="men shoes"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shoes.jpg"
-            alt="Men's Shoes"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shoes
-        </span>
-
-      </a>
-
-
-    </div>
-
+    <div class="explore-categories" id="deptGrid"></div>
+    <p class="explore-empty" id="deptEmpty" hidden>Nothing matches your search.</p>
   </section>
-
-
-  <section
-    class="explore-section"
-    id="women"
-  >
-
-    <div class="explore-section-heading">
-
-      <h2>Women's</h2>
-
-      <span>Fashion for women</span>
-
-    </div>
-
-
-    <div class="explore-categories">
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women tops"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-tops.jpg"
-            alt="Women's Tops"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Tops
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women shirts"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shirts-new.jpg"
-            alt="Women's Shirts"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shirts
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women outerwear"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-outerwear.jpg"
-            alt="Women's Outerwear"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Outerwear
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women denim"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-denim.jpg"
-            alt="Women's Denim"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Denim
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women knitwear"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-knitwear.jpg"
-            alt="Women's Knitwear"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Knitwear
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women bags"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-bags.jpg"
-            alt="Women's Bags"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Bags
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women shoes"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shoes.jpg"
-            alt="Women's Shoes"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shoes
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="women jewelry"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-jewelry.jpg"
-            alt="Women's Jewelry"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Jewelry
-        </span>
-
-      </a>
-
-
-    </div>
-
-  </section>
-
-
-  <section
-    class="explore-section"
-    id="kids"
-  >
-
-    <div class="explore-section-heading">
-
-      <h2>Kids</h2>
-
-      <span>Fashion for kids</span>
-
-    </div>
-
-
-    <div class="explore-categories">
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="kids tops"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-tops.jpg"
-            alt="Kids Tops"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Tops
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="kids shirts"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shirts-new.jpg"
-            alt="Kids Shirts"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shirts
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="kids denim"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-denim.jpg"
-            alt="Kids Denim"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Denim
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="kids shorts"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shorts-1.jpg"
-            alt="Kids Shorts"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shorts
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="kids knitwear"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-knitwear.jpg"
-            alt="Kids Knitwear"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Knitwear
-        </span>
-
-      </a>
-
-
-      <a
-        href="#trending"
-        class="explore-category"
-        data-search="kids shoes"
-      >
-
-        <div class="explore-category-image">
-
-          <img
-            src="category-shoes.jpg"
-            alt="Kids Shoes"
-          >
-
-        </div>
-
-        <span class="explore-category-name">
-          Shoes
-        </span>
-
-      </a>
-
-
-    </div>
-
-          </section>
-            <!-- =========================
-       TRENDING STYLES
-  ========================== -->
 
   <section
     class="explore-section trending-section"
     id="trending"
+    hidden
   >
 
     <div class="explore-section-heading">
@@ -1250,85 +684,120 @@ function bodegsShowPrice(el, amount, cur) {
   
   
 /* =========================
-   TABS — CLICK AND SCROLL
+   DEPARTMENTS (left) -> TYPES (right)
 ========================== */
+(function () {
+  var IMG = { tops: "category-tops.jpg", shirts: "category-shirts-new.jpg", polo: "category-polo.jpg", denim: "category-denim.jpg",
+    outer: "category-outerwear.jpg", native: "category-native.jpg", shorts: "category-shorts-1.jpg", knit: "category-knitwear.jpg",
+    coords: "category-coords.jpg", shoes: "category-shoes.jpg", under: "category-underwear.jpg", sports: "category-sports.jpg" };
+  // [label, picture, category (or ""), search word (or "")]
+  function T(label, img, cat, q) { return [label, IMG[img], cat || "", q || ""]; }
+  var DEPTS = [
+    { id: "men-wear", tab: "Men's Wear", title: "Men's Wear", sub: "Clothing for men", items: [
+      T("Tops","tops","Tops"), T("Shirts","shirts","Shirts"), T("Polo Shirts","polo","Polo Shirts"), T("Jeans & Denim","denim","Denim"),
+      T("Jackets","outer","Outerwear"), T("Native","native","Native"), T("Shorts","shorts","Shorts"), T("Knitwear","knit","Knitwear"), T("Co-ords","coords","Co-ords") ] },
+    { id: "women-wear", tab: "Women's Wear", title: "Women's Wear", sub: "Clothing for women", items: [
+      T("Tops","tops","Tops"), T("Dresses","coords","","dress"), T("Skirts","denim","","skirt"), T("Jeans & Denim","denim","Denim"),
+      T("Jackets","outer","Outerwear"), T("Native","native","Native"), T("Shorts","shorts","Shorts"), T("Knitwear","knit","Knitwear"), T("Co-ords","coords","Co-ords") ] },
+    { id: "kids-wear", tab: "Kids' Wear", title: "Kids' Wear", sub: "Clothing for kids", items: [
+      T("Tops","tops","","kids"), T("Shirts","shirts","","kids shirt"), T("Jeans & Denim","denim","","kids denim"), T("Shorts","shorts","","kids shorts"),
+      T("Jackets","outer","","kids jacket"), T("Native","native","","kids native"), T("Knitwear","knit","","kids knit") ] },
+    { id: "baby-wear", tab: "Baby Wear", title: "Baby Wear", sub: "Clothing for babies", items: [
+      T("Onesies","tops","","onesie"), T("Baby Sets","coords","","baby set"), T("Baby Tops","tops","","baby top"), T("Baby Shorts","shorts","","baby shorts"),
+      T("Baby Jackets","outer","","baby jacket"), T("Rompers","coords","","romper") ] },
+    { id: "men-shoes", tab: "Men's Shoes", title: "Men's Shoes", sub: "Footwear for men", items: [
+      T("All Shoes","shoes","Shoes"), T("Sneakers","shoes","Shoes","sneaker"), T("Loafers","shoes","Shoes","loafer"), T("Boots","shoes","Shoes","boot"),
+      T("Canvas","shoes","Shoes","canvas"), T("Flip-flops","shoes","Shoes","flip"), T("Sandals","shoes","Shoes","sandal"), T("Formal","shoes","Shoes","formal") ] },
+    { id: "women-shoes", tab: "Women's Shoes", title: "Women's Shoes", sub: "Footwear for women", items: [
+      T("All Shoes","shoes","Shoes"), T("Heels","shoes","Shoes","heel"), T("Flats","shoes","Shoes","flat"), T("Sandals","shoes","Shoes","sandal"),
+      T("Sneakers","shoes","Shoes","sneaker"), T("Boots","shoes","Shoes","boot"), T("Flip-flops","shoes","Shoes","flip"), T("Wedges","shoes","Shoes","wedge") ] },
+    { id: "kids-shoes", tab: "Kids' Shoes", title: "Kids' Shoes", sub: "Footwear for kids", items: [
+      T("All Shoes","shoes","Shoes","kids"), T("Sneakers","shoes","Shoes","kids sneaker"), T("School Shoes","shoes","Shoes","school"), T("Sandals","shoes","Shoes","kids sandal"),
+      T("Boots","shoes","Shoes","kids boot"), T("Flip-flops","shoes","Shoes","kids flip") ] },
+    { id: "baby-shoes", tab: "Baby Shoes", title: "Baby Shoes", sub: "Footwear for babies", items: [
+      T("All Shoes","shoes","Shoes","baby"), T("Booties","shoes","Shoes","bootie"), T("Baby Sneakers","shoes","Shoes","baby sneaker"), T("Baby Sandals","shoes","Shoes","baby sandal"),
+      T("Soft Sole","shoes","Shoes","soft sole") ] },
+    { id: "men-under", tab: "Men's Underwear", title: "Men's Underwear", sub: "Underwear for men", items: [
+      T("All Underwear","under","Underwear"), T("Boxers","under","Underwear","boxer"), T("Briefs","under","Underwear","brief"), T("Singlets & Vests","under","Underwear","vest"), T("Socks","under","","sock") ] },
+    { id: "women-under", tab: "Women's Underwear", title: "Women's Underwear", sub: "Underwear for women", items: [
+      T("All Underwear","under","Underwear"), T("Bras","under","Underwear","bra"), T("Panties","under","Underwear","panti"), T("Camisoles","under","Underwear","cami"), T("Shapewear","under","Underwear","shape") ] },
+    { id: "kids-under", tab: "Kids' Underwear", title: "Kids' Underwear", sub: "Underwear for kids", items: [
+      T("All Underwear","under","Underwear","kids"), T("Briefs","under","Underwear","kids brief"), T("Boxers","under","Underwear","kids boxer"), T("Vests","under","Underwear","kids vest"), T("Socks","under","","kids sock") ] },
+    { id: "trending", tab: "Trending Styles", trending: true }
+  ];
 
-const tabs = document.querySelectorAll(".explore-tab");
+  var tabsBox = document.getElementById("exTabs");
+  var grid = document.getElementById("deptGrid");
+  var panel = document.getElementById("deptPanel");
+  var trend = document.getElementById("trending");
+  var current = "men-wear";
+  try { current = sessionStorage.getItem("exDept") || current; } catch (e) {}
+  if (new URLSearchParams(location.search).get("cat")) current = "trending";
+  if (!DEPTS.some(function (d) { return d.id === current; })) current = "men-wear";
 
-const tabTargets = {
-  "#men": document.querySelector("#men"),
-  "#women": document.querySelector("#women"),
-  "#kids": document.querySelector("#kids"),
-  "#trending": document.querySelector("#trending")
-};
-
-function setActiveTab(id) {
-  tabs.forEach(function (tab) {
-    tab.classList.toggle(
-      "active",
-      tab.getAttribute("href") === "#" + id
-    );
+  DEPTS.forEach(function (d) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "explore-tab"; b.dataset.id = d.id; b.textContent = d.tab;
+    tabsBox.appendChild(b);
   });
-}
 
-// Scroll so the section heading sits just under the sticky search + title.
-// (scrollIntoView put the heading behind them, so the page looked like it overshot.)
-function stickyBottom() {
-  const intro = document.querySelector(".explore-intro");
-  return intro ? intro.getBoundingClientRect().bottom : 0;
-}
-
-function scrollToSection(target) {
-  function goto(smooth) {
-    const top = target.getBoundingClientRect().top + window.pageYOffset - stickyBottom() - 6;
-    window.scrollTo({ top: Math.max(0, top), behavior: smooth ? "smooth" : "auto" });
+  function href(it) {
+    var u = "category.html?";
+    var parts = [];
+    if (it[2]) parts.push("cat=" + encodeURIComponent(it[2]));
+    if (it[3]) parts.push("q=" + encodeURIComponent(it[3]));
+    return u + parts.join("&");
   }
-  goto(true);
-  // photos finish loading while we scroll and shift the page, so check once more afterwards
-  setTimeout(function () {
-    const gap = target.getBoundingClientRect().top - stickyBottom() - 6;
-    if (Math.abs(gap) > 4) goto(false);
-  }, 700);
-}
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function tile(it, dept, sub) {
+    return '<a class="ex-type" href="' + esc(href(it)) + '"><div class="explore-category-image"><img src="' + esc(it[1]) + '" alt="' + esc(dept + " " + it[0]) + '" loading="lazy"></div><span class="explore-category-name">' + esc(it[0]) + "</span>" +
+      (sub ? '<span style="display:block;padding:0 3px;font-size:10.5px;opacity:.65">' + esc(sub) + "</span>" : "") + "</a>";
+  }
 
-tabs.forEach(function (tab) {
-  tab.addEventListener("click", function (event) {
-    event.preventDefault();
-
-    const target = tabTargets[this.getAttribute("href")];
-
-    if (target) {
-      setActiveTab(target.id);
-
-      scrollToSection(target);
+  function show(id) {
+    current = id;
+    try { sessionStorage.setItem("exDept", id); } catch (e) {}
+    tabsBox.querySelectorAll(".explore-tab").forEach(function (t) { t.classList.toggle("active", t.dataset.id === id); });
+    var d = DEPTS.filter(function (x) { return x.id === id; })[0];
+    if (d.trending) { panel.hidden = true; trend.hidden = false; }
+    else {
+      trend.hidden = true; panel.hidden = false;
+      document.getElementById("deptTitle").textContent = d.title;
+      document.getElementById("deptSub").textContent = d.sub;
+      grid.innerHTML = d.items.map(function (it) { return tile(it, d.title); }).join("");
+      document.getElementById("deptEmpty").hidden = true;
     }
-  });
-});
+  }
+  window.exploreShowDept = show;
 
-function updateActiveTabOnScroll() {
-  const sectionIds = ["men", "women", "kids", "trending"];
-  const activationLine = 220;
-  let currentSection = sectionIds[0];
-
-  sectionIds.forEach(function (id) {
-    const section = document.getElementById(id);
-
-    if (section && section.getBoundingClientRect().top <= activationLine) {
-      currentSection = id;
-    }
+  tabsBox.addEventListener("click", function (e) {
+    var b = e.target.closest(".explore-tab"); if (!b) return;
+    var q = document.getElementById("exploreSearch"); if (q && q.value) { q.value = ""; q.dispatchEvent(new Event("input")); }
+    show(b.dataset.id); window.scrollTo(0, 0);
   });
 
-  setActiveTab(currentSection);
-}
+  // Searching shows matching types from every department.
+  document.getElementById("exploreSearch").addEventListener("input", function () {
+    var term = this.value.toLowerCase().trim();
+    if (!term) { show(current); return; }
+    var d = DEPTS.filter(function (x) { return x.id === current; })[0];
+    if (d.trending) return;
+    trend.hidden = true; panel.hidden = false;
+    var hits = [];
+    DEPTS.forEach(function (dep) {
+      if (dep.trending) return;
+      dep.items.forEach(function (it) {
+        if ((dep.title + " " + it[0]).toLowerCase().indexOf(term) !== -1) hits.push(tile(it, dep.title, dep.tab));
+      });
+    });
+    document.getElementById("deptTitle").textContent = "Results";
+    document.getElementById("deptSub").textContent = "";
+    grid.innerHTML = hits.join("");
+    document.getElementById("deptEmpty").hidden = hits.length > 0;
+  });
 
-window.addEventListener("scroll", updateActiveTabOnScroll, {
-  passive: true
-});
-
-window.addEventListener("load", updateActiveTabOnScroll);
-
-
-
+  show(current);
+})();
 
 </script>
 
