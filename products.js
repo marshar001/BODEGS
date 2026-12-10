@@ -143,7 +143,7 @@ function fromDatabaseRow(row) {
 
 /* Load products from the database. Never rejects: resolves "database" when the
    products loaded, or "fallback" when they could not be reached. */
-const PRODUCTS_CACHE_KEY = "bodegsProductsCache";
+const PRODUCTS_CACHE_KEY = "bodegsProductsCache2";
 const PRODUCTS_CACHE_MS = 2 * 60 * 1000;
 
 function readProductsCache() {
