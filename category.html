@@ -102,7 +102,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
-  <script src="products.js?v=20261207"></script>
+  <script src="products.js?v=20261210"></script>
   <script>
 function bodegsShowPrice(el, amount, cur) {
   var B = window.BODEGS;
@@ -118,6 +118,7 @@ function bodegsShowPrice(el, amount, cur) {
         ["Bags", "category-bags.jpg"], ["Shoes", "category-shoes.jpg"],
         ["Watches", "category-watches.jpg"], ["Jewelry", "category-jewelry.jpg"],
         ["Accessories", "category-accessories.jpg"], ["Polo Shirts", "category-polo.jpg"],
+        ["Dresses", "category-coords.jpg"], ["Skirts", "category-denim.jpg"],
         ["Underwear", "category-underwear.jpg"], ["Sports & Outdoor", ""]
       ];
 
@@ -126,6 +127,7 @@ function bodegsShowPrice(el, amount, cur) {
       var sortMode = "new";
       var term = "";
       var qWord = (new URLSearchParams(location.search).get("q") || "").toLowerCase().trim();  // from Explore, e.g. "loafer"
+      var aud = "", typeWord = "";   // who it is for (Men, Women, Kids, Baby) and its type (Loafers...), from Explore
       var loaded = false;
 
       // Back arrow: go back if the visitor came from our own site.
@@ -141,14 +143,27 @@ function bodegsShowPrice(el, amount, cur) {
         var hit = CATEGORIES.filter(function (c) { return c[0].toLowerCase() === wanted; })[0];
         active = hit ? hit[0] : "";
         qWord = (new URLSearchParams(location.search).get("q") || "").toLowerCase().trim();
+        var sp = new URLSearchParams(location.search);
+        aud = sp.get("aud") || ""; typeWord = sp.get("type") || "";
       }
+      function audOk(p) {
+        if (!aud) { return true; }
+        var a = p.audience || "";
+        if (!a) { return aud === "Men" || aud === "Women"; }       // older products with no "for" set yet
+        if (a === "Unisex") { return aud === "Men" || aud === "Women"; }
+        return a === aud;
+      }
+      function typeOk(p) { return !typeWord || String(p.subtype || "").toLowerCase() === typeWord.toLowerCase(); }
       function stem(w) { return w.replace(/(es|s)$/, ""); }
       function matchesQ(p) {
         if (!qWord) { return true; }
         var hay = (p.name + " " + (p.description || "") + " " + p.category).toLowerCase();
         return qWord.split(/\s+/).every(function (w) { return hay.indexOf(stem(w)) !== -1; });
       }
-      function pageLabel() { return active || (qWord ? qWord.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : ""); }
+      function pageLabel() {
+        var base = typeWord || active || (qWord ? qWord.replace(/\b\w/g, function (c) { return c.toUpperCase(); }) : "");
+        return (aud ? { Men: "Men's", Women: "Women's", Kids: "Kids'", Baby: "Baby" }[aud] + " " : "") + base;
+      }
 
       function circle(entry, isActive) {
         var item = document.createElement("div");
@@ -190,7 +205,7 @@ function bodegsShowPrice(el, amount, cur) {
       }
 
       function choose(name, push) {
-        active = name; qWord = "";
+        active = name; qWord = ""; typeWord = "";
         // replace (not push) so Back always returns to the page the shopper came from, not the last category
         if (push) { history.replaceState({}, "", "category.html?cat=" + encodeURIComponent(name)); }
         show();
@@ -214,7 +229,7 @@ function bodegsShowPrice(el, amount, cur) {
 
         var items = window.BODEGS.getAllProducts().filter(function (p) {
           if (active && String(p.category).toLowerCase() !== active.toLowerCase()) { return false; }
-          if (!matchesQ(p)) { return false; }
+          if (!matchesQ(p) || !audOk(p) || !typeOk(p)) { return false; }
           if (!term) { return true; }
           return (p.name + " " + (p.sellerName || "")).toLowerCase().indexOf(term) !== -1;
         });

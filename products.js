@@ -123,6 +123,8 @@ function fromDatabaseRow(row) {
     currency: "NGN",
     description: row.description || "",
     category: row.category,
+    audience: row.audience || "",
+    subtype: row.subtype || "",
     sellerId: row.seller_id,
     sellerName: seller.boutique_name || "BODEGS Seller",
     sellerVerified: !!seller.verified,
@@ -200,7 +202,9 @@ function fetchProductsFromDatabase() {
   // does not have them yet, quietly fall back to the basic columns.
   const PRICE_COLUMNS = ", reference_price, discount_percent, promo_start, promo_end";
   const DETAIL_COLUMNS = ", sizes, material, composition, fit, care";
-  const request = query(BASE_COLUMNS + DETAIL_COLUMNS + PRICE_COLUMNS)
+  const FOR_COLUMNS = ", audience, subtype";
+  const request = query(BASE_COLUMNS + DETAIL_COLUMNS + PRICE_COLUMNS + FOR_COLUMNS)
+    .then(result => result.error ? query(BASE_COLUMNS + DETAIL_COLUMNS + PRICE_COLUMNS) : result)
     .then(result => result.error ? query(BASE_COLUMNS + DETAIL_COLUMNS) : result)
     .then(result => result.error ? query(BASE_COLUMNS) : result)
     .then(result => {
