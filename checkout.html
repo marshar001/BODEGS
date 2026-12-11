@@ -134,7 +134,7 @@
 
     <label class="terms-box">
       <input type="checkbox" id="acceptTerms">
-      <span>I accept BODEGS's <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions ↗</a> and all policies linked within them.</span>
+      <span>I accept BODEGS's <a href="terms.html" id="termsLink">Terms &amp; Conditions ↗</a> and all policies linked within them.</span>
     </label>
 
     <button
@@ -163,6 +163,17 @@
 
   </main>
 
+<div id="termsOv" style="position:fixed;inset:0;z-index:2000;background:#fff;display:none;flex-direction:column"></div>
+<script>
+(function(){
+  var ov=document.getElementById("termsOv"),fr=null,a=document.getElementById("termsLink"),open=false;
+  function show(){ if(open)return; open=true; fr=document.createElement("iframe");fr.title="Terms and Conditions";fr.style.cssText="flex:1;border:0;width:100%";fr.src="terms.html?embed=1";ov.appendChild(fr); ov.style.display="flex"; document.documentElement.style.overflow="hidden"; try{history.pushState({terms:1},"")}catch(e){} }
+  function hide(fromPop){ if(!open)return; open=false; ov.style.display="none"; if(fr){fr.remove();fr=null;} document.documentElement.style.overflow=""; if(!fromPop){try{history.back()}catch(e){}} }
+  if(a)a.addEventListener("click",function(e){e.preventDefault();show();});
+  window.addEventListener("popstate",function(){ if(open)hide(true); });
+  window.addEventListener("message",function(e){ if(e.data==="bodegs-close-terms")hide(false); });
+})();
+</script>
 <script src="https://js.paystack.co/v2/inline.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>

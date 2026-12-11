@@ -54,7 +54,8 @@
   });
   document.getElementById("doc").innerHTML = h;
   document.getElementById("back").addEventListener("click", function () {
-    if (history.length > 1 && document.referrer) history.back(); else location.href = "index.html";
+    if (window.parent !== window) { parent.postMessage("bodegs-close-terms", "*"); return; }
+    if (history.length > 1 && document.referrer) history.back(); else { try { window.close(); } catch (x) {} setTimeout(function () { location.href = "index.html"; }, 200); }
   });
 })();
 </script>
