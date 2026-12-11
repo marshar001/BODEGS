@@ -15,7 +15,9 @@
     if (!u || !u.email) {
       // Not signed in: remove any leftover old fake login, then go to the real login page.
       try { localStorage.removeItem("weraeUser"); } catch (e) {}
-      location.replace("login.html?next=profile.html");
+      // Coming back from Google/Apple the sign-in is still in the address (#access_token...). Keep it so login.html can finish it.
+      var back = /access_token=|refresh_token=/.test(location.hash) ? location.hash : "";
+      location.replace("login.html?next=profile.html" + back);
       return;
     }
 
