@@ -135,6 +135,11 @@
 
     .hello { margin: 4px 2px 12px; font: 700 18px Roboto, "Segoe UI", Arial, sans-serif; }
     .panel { background: var(--card); border-radius: 18px; padding: 16px; margin-bottom: 14px; box-shadow: 0 6px 22px rgba(38,59,80,.13); }
+    .pay-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .pay-hd h2 { margin: 0 !important; }
+    .secure-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(31,107,58,.12); color: #1f6b3a; font: 700 12px Roboto, "Segoe UI", Arial, sans-serif; white-space: nowrap; }
+    .secure-badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    [data-theme=dark] .secure-badge { background: rgba(120,200,150,.16); color: #7fd6a1; }
     .panel h2 { margin: 0 0 10px; font: 700 17px Roboto, "Segoe UI", Arial, sans-serif; }
     .panel .row2x { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
     .panel .row2x:first-of-type { border-top: 0; }
@@ -725,7 +730,12 @@
     const box = $("bankPanel");
     if (!box) return;
     box.textContent = "";
-    box.appendChild(el("h2", "", "Payout account"));
+    const hd = el("div", "pay-hd");
+    hd.appendChild(el("h2", "", "Payout account"));
+    const sec = el("span", "secure-badge");
+    sec.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>Secure';
+    hd.appendChild(sec);
+    box.appendChild(hd);
     if (bankAccount && !editing) {
       const r1 = el("div", "row2x"); r1.appendChild(el("span", "", "Bank")); r1.appendChild(el("b", "", bankAccount.bank_name)); box.appendChild(r1);
       const r2 = el("div", "row2x"); r2.appendChild(el("span", "", "Account")); r2.appendChild(el("b", "", "******" + String(bankAccount.account_number).slice(-4))); box.appendChild(r2);

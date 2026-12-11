@@ -686,16 +686,16 @@
 
       <!-- QUICK BUTTONS -->
       <div class="quick-row">
-        <a href="orders.html" class="quick-btn">
+        <a href="notifications.html" class="quick-btn">
           <span class="quick-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 3.5h12A1.5 1.5 0 0 1 19.5 5v14A1.5 1.5 0 0 1 18 20.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5Z"></path>
-              <path d="M8 8h8M8 12h8M8 16h5"></path>
+              <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"></path>
+              <path d="M10 20.5a2 2 0 0 0 4 0"></path>
             </svg>
           </span>
           <span>
-            <strong>My Orders</strong>
-            <small id="ordersCount"></small>
+            <strong>Notifications</strong>
+            <small id="ordersCount">Order updates</small>
           </span>
         </a>
 
@@ -1018,14 +1018,10 @@
         document.getElementById("profilePill").textContent =
           "BODEGS member";
 
-        document.getElementById("ordersCount").textContent =
-          orders.length === 1 ? "1 order" : orders.length + " orders";
-
         const cartTotal = cart.reduce(function (t, i) { return t + Number((i && i.quantity) || 1); }, 0);
         document.getElementById("cartCount").textContent =
           cartTotal === 1 ? "1 item" : cartTotal + " items";
 
-        refreshOrderCount();
       }
 
       /* The real order count comes from your account, not from this phone. */
@@ -1036,8 +1032,6 @@
           if (!id) return;
           const res = await sb.from("orders").select("id", { count: "exact", head: true }).eq("user_id", id);
           if (res.error || typeof res.count !== "number") return;
-          document.getElementById("ordersCount").textContent =
-            res.count === 1 ? "1 order" : res.count + " orders";
         } catch (error) { /* keep what is shown */ }
       }
 
@@ -1566,7 +1560,6 @@
         { icon: "user", title: "Edit Profile", action: editProfileSheet },
         { icon: "pin", title: "Delivery Address List", sub: "Manage delivery addresses", action: addressesSheet },
         { icon: "shield", title: "Verification status", sub: "Check your account details", action: verificationSheet },
-        { icon: "orders", title: "Order History", sub: "See and track your orders", href: "orders.html" },
         { icon: "help", title: "FAQs", sub: "Read answers to frequently asked questions", action: faqSheet },
         { icon: "play", title: "How BODEGS works", sub: "A quick guide to buying on BODEGS", action: howItWorksSheet }
       ];
