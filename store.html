@@ -19,6 +19,22 @@
     body { padding-bottom: 24px; }
     .sf-wrap { max-width: 640px; margin: 0 auto; }
 
+    /* fixed top bar: back button + search stay put while the page scrolls */
+    .sf-top { position: fixed; top: 0; left: 0; right: 0; z-index: 40; max-width: 640px; margin: 0 auto; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px 66px; background: #173b32; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+    .sf-top .sf-search { height: 42px; }
+    .back-button { position: fixed !important; z-index: 50 !important; top: calc(16px + env(safe-area-inset-top, 0px)) !important; }
+    .sf-hero { padding: calc(66px + env(safe-area-inset-top, 0px)) 18px 34px 18px !important; }
+    .sf-id { margin: 8px 0 0 0 !important; align-items: center; }
+    .sf-who { flex: 1; min-width: 0; }
+    .sf-badge { font-size: 10px !important; letter-spacing: .03em !important; padding: 4px 8px !important; white-space: nowrap; }
+    .sf-logo { overflow: hidden; }
+    .sf-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sf-rate { flex: none; text-align: right; align-self: flex-start; margin-top: 2px; }
+    .sf-rate b { display: block; font: 800 24px/1 Arial, sans-serif; color: #fff; }
+    .sf-rate small { display: block; margin-top: 3px; font: 12px Arial, sans-serif; color: rgba(255,255,255,.8); }
+    .sf-rate .rs { position: relative; display: inline-block; width: 5em; height: 1em; font-size: 13px; margin-top: 5px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.7 5.9 6.4.7-4.8 4.4 1.3 6.3L12 17l-5.6 3.1 1.3-6.3L2.9 9.4l6.4-.7z' fill='none' stroke='%23ffb400' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") left center / 1em 1em repeat-x; }
+    .sf-rate .rs i { position: absolute; left: 0; top: 0; bottom: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.7 5.9 6.4.7-4.8 4.4 1.3 6.3L12 17l-5.6 3.1 1.3-6.3L2.9 9.4l6.4-.7z' fill='%23ffb400' stroke='%23ffb400' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") left center / 1em 1em repeat-x; }
+
     /* header band: search + shop identity */
     .sf-hero {
       background: linear-gradient(160deg, #173b32 0%, #2c5a4b 100%);
@@ -84,18 +100,25 @@
 
   <div class="sf-wrap">
 
-    <header class="sf-hero">
+    <div class="sf-top">
       <div class="sf-search">
         <input id="sfSearch" type="search" placeholder="Search in store" autocomplete="off" aria-label="Search in store">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 5 5"></path></svg>
       </div>
+    </div>
 
+    <header class="sf-hero">
       <div class="sf-id">
         <div class="sf-logo" id="storeLogo">B</div>
-        <div>
+        <div class="sf-who">
           <h1 id="storeName">Loading...</h1>
           <span class="sf-badge" id="storeBadge" hidden>&#10003; VERIFIED BODEGS SELLER</span>
           <p class="sf-meta" id="storeMeta"></p>
+        </div>
+        <div class="sf-rate" id="storeRate" hidden>
+          <b id="rateNum"></b>
+          <span class="rs" id="rateStars"><i></i></span>
+          <small id="rateCnt"></small>
         </div>
       </div>
     </header>
@@ -292,9 +315,14 @@ function bodegsShowPrice(el, amount, cur) {
         // The boutique's own details, and the live products (waits for the database).
         const results = await Promise.all([
           sb.from("sellers")
-            .select("id, boutique_name, city, category, verified")
+            .select("id, boutique_name, city, category, verified, logo_url")
             .eq("id", storeId)
-            .maybeSingle(),
+            .maybeSingle()
+            .then(function (r) {
+              if (!r.error) { return r; }
+              // the picture column does not exist yet: load without it
+              return sb.from("sellers").select("id, boutique_name, city, category, verified").eq("id", storeId).maybeSingle();
+            }),
           window.BODEGS.ready
         ]);
 
@@ -311,7 +339,23 @@ function bodegsShowPrice(el, amount, cur) {
         document.title = seller.boutique_name + " — BODEGS";
         $("storeName").textContent = seller.boutique_name;
         $("storeLogo").textContent = (seller.boutique_name || "B").trim().charAt(0).toUpperCase() || "B";
+        if (seller.logo_url) {
+          var pic = new Image();
+          pic.alt = "";
+          pic.onload = function () { $("storeLogo").textContent = ""; $("storeLogo").appendChild(pic); };
+          pic.src = sb.storage.from("seller-logos").getPublicUrl(seller.logo_url).data.publicUrl;
+        }
         $("storeBadge").hidden = !seller.verified;
+
+        // total stars from buyers across all of this store's products
+        sb.rpc("seller_review_stats", { p_seller: seller.id }).then(function (res) {
+          var d = res && res.data; d = Array.isArray(d) ? d[0] : d;
+          if (!d || !d.review_count) { return; }
+          $("rateNum").textContent = Number(d.avg_rating).toFixed(1);
+          $("rateStars").firstElementChild.style.width = (Number(d.avg_rating) / 5 * 100) + "%";
+          $("rateCnt").textContent = d.review_count + (d.review_count === 1 ? " review" : " reviews");
+          $("storeRate").hidden = false;
+        }, function () {});
 
         const bits = [];
         if (seller.city) { bits.push(seller.city); }
