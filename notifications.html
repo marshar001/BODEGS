@@ -15,20 +15,31 @@
     .bar h1{margin:0;font-size:17px}
     .bar button{position:absolute;left:8px;bottom:4px;width:40px;height:40px;border:0;background:none;font-size:26px;color:inherit;cursor:pointer}
     main{padding:calc(60px + env(safe-area-inset-top,0px)) 16px 40px}
-    a.n{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid rgba(0,0,0,.1);color:inherit;text-decoration:none}
     .ic{flex:none;width:40px;height:40px;border-radius:50%;background:#173b32;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
     .t{font-weight:700;font-size:15px}
     .d{font-size:14px;line-height:1.45;margin-top:2px;opacity:.85}
     .w{font-size:12px;opacity:.55;margin-top:4px}
+    .bar .clr{position:absolute;left:auto;right:6px;bottom:4px;width:auto;white-space:nowrap;font-size:15px !important;height:40px;padding:0 10px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:#c2410c;cursor:pointer}
+    .bar .clr:disabled{opacity:.35;cursor:default}
+    a.n,div.n{display:flex;gap:12px;padding:14px 4px;border-bottom:1px solid rgba(0,0,0,.1);color:inherit;text-decoration:none}
+    .n img{flex:none;width:64px;height:64px;border-radius:10px;object-fit:cover}
+    .d{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+    .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:24px}
+    .box{background:#fff;color:#111;border-radius:24px;padding:24px;width:100%;max-width:340px}
+    .box h2{margin:0 0 8px;font-size:20px}.box p{margin:0 0 20px;font-size:15px;line-height:1.5;opacity:.7}
+    .box button{display:block;width:100%;height:48px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+    .box .no{background:none;color:inherit;margin-bottom:6px}.box .yes{background:#dc5533;color:#fff}
+    [data-theme=dark] .box{background:#2a2a2a;color:#f2f2f2}
     .empty{text-align:center;opacity:.7;padding:60px 10px;line-height:1.6}
     [data-theme=dark] body{background:#1b1b1b !important;color:#f2f2f2 !important}
     [data-theme=dark] .bar{background:#1b1b1b;border-color:rgba(255,255,255,.14)}
-    [data-theme=dark] a.n{border-color:rgba(255,255,255,.12)}
+    [data-theme=dark] .n{border-color:rgba(255,255,255,.12)}
     [data-theme=dark] .ic{background:#2f6b58}
   </style>
 </head>
 <body>
-  <div class="bar"><button type="button" id="back" aria-label="Back">&#8249;</button><h1>Notifications</h1></div>
+  <div class="bar"><button type="button" id="back" aria-label="Back">&#8249;</button><h1>Notifications</h1><button type="button" class="clr" id="clr" disabled>Clear all</button></div>
+  <div class="ov" id="ov"><div class="box" role="dialog" aria-modal="true"><h2>Clear all notifications?</h2><p>This removes all announcements from this device.</p><button type="button" class="no" id="no">Cancel</button><button type="button" class="yes" id="yes">Clear all</button></div></div>
   <main id="list"><div class="empty">Loading...</div></main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
@@ -39,33 +50,36 @@
     });
     var list = document.getElementById("list");
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-    function msg(o) {
-      var s = String(o.status || "pending").toLowerCase().trim();
-      var paid = o.paid === true || o.paid === "true";
-      if (s === "cancelled" || s === "canceled") return ["✕", "Order cancelled", "This order was cancelled."];
-      if (s === "delivered" || s === "completed") return ["✓", "Order delivered", "Your order has been delivered. Tap to rate your items."];
-      if (s === "shipped" || s === "in transit") return ["🚚", "Order on the way", "Your order has left the BODEGS hub and is on its way to you."];
-      if (s === "confirmed" || s === "processing") return ["📦", "Order being prepared", "The seller is preparing your order for the BODEGS hub."];
-      if (paid) return ["✓", "Payment received", "We received your payment. The seller has been notified."];
-      return ["⏳", "Waiting for payment", "Finish paying to confirm this order."];
-    }
     function when(d) {
       var t = new Date(d); if (isNaN(t)) return "";
       return t.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
     }
+    var KEY = "bodegsNotifClearedAt";
+    function clearedAt() { try { return Number(localStorage.getItem(KEY) || 0); } catch (e) { return 0; } }
+    function safeUrl(u) { u = String(u || ""); return /^https:\/\//i.test(u) ? u : ""; }
+    function safeLink(u) { u = String(u || ""); return (/^https:\/\//i.test(u) || /^[a-z0-9_\-]+\.html(\?[^\s]*)?$/i.test(u)) ? u : ""; }
+    var clr = document.getElementById("clr"), ov = document.getElementById("ov");
     async function go() {
-      var u = await sb.auth.getUser();
-      var user = u && u.data && u.data.user;
-      if (!user) { location.href = "login.html?next=notifications.html"; return; }
-      var r = await sb.from("orders").select("id, status, paid, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(30);
-      if (r.error) r = await sb.from("orders").select("id, status, created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(30);
-      var rows = (r && r.data) || [];
-      if (!rows.length) { list.innerHTML = '<div class="empty">No notifications yet.<br>Updates about your orders will show up here.</div>'; return; }
-      list.innerHTML = rows.map(function (o) {
-        var m = msg(o);
-        return '<a class="n" href="orders.html"><div class="ic">' + m[0] + '</div><div><div class="t">' + esc(m[1]) + ' · BOD-' + esc(String(o.id).slice(0, 8).toUpperCase()) + '</div><div class="d">' + esc(m[2]) + '</div><div class="w">' + esc(when(o.created_at)) + '</div></div></a>';
+      var r = await sb.from("announcements").select("id, title, body, image_url, link, created_at").eq("active", true).order("created_at", { ascending: false }).limit(30);
+      if (r.error) throw r.error;
+      var since = clearedAt();
+      var rows = ((r && r.data) || []).filter(function (a) { return new Date(a.created_at).getTime() > since; });
+      clr.disabled = !rows.length;
+      if (!rows.length) { list.innerHTML = '<div class="empty">No notifications yet.<br>Offers and news from BODEGS will show up here.</div>'; return; }
+      list.innerHTML = rows.map(function (a) {
+        var img = safeUrl(a.image_url), link = safeLink(a.link);
+        var inner = (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : '<div class="ic">\ud83d\udd14</div>') + '<div><div class="t">' + esc(a.title) + '</div><div class="d">' + esc(a.body) + '</div><div class="w">' + esc(when(a.created_at)) + '</div></div>';
+        return link ? '<a class="n" href="' + esc(link) + '">' + inner + '</a>' : '<div class="n">' + inner + '</div>';
       }).join("");
     }
+    clr.addEventListener("click", function () { ov.style.display = "flex"; });
+    document.getElementById("no").addEventListener("click", function () { ov.style.display = "none"; });
+    ov.addEventListener("click", function (e) { if (e.target === ov) ov.style.display = "none"; });
+    document.getElementById("yes").addEventListener("click", function () {
+      try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {}
+      ov.style.display = "none"; clr.disabled = true;
+      list.innerHTML = '<div class="empty">No notifications yet.<br>Offers and news from BODEGS will show up here.</div>';
+    });
     go().catch(function () { list.innerHTML = '<div class="empty">We could not load your notifications. Please try again.</div>'; });
   })();
   </script>
