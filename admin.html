@@ -201,6 +201,7 @@
   <button type="button" class="tab" data-status="products">Product approval <span class="cnt" id="cProd"></span></button>
   <button type="button" class="tab" data-status="reports">Reports <span class="cnt" id="cRep"></span></button>
   <button type="button" class="tab" data-status="payments">Payment issues <span class="cnt" id="cPay"></span></button>
+  <button type="button" class="tab" data-status="news">Announcements</button>
   <div class="sep"></div>
   <button type="button" class="tab" data-status="sellers">Sellers</button>
   <div class="sep"></div>
@@ -215,7 +216,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   let status = "home";
-  const TITLES = { home: "Home", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs" };
+  const TITLES = { home: "Home", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", news: "Announcements", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs" };
   let ownerBoutiques = {};
 
   function toast(text, isError) {
@@ -1323,6 +1324,102 @@
     return wrap;
   }
 
+
+  /* ---------- announcements (promos and news on the Notifications page) ---------- */
+  const NEWS_LINKS = [["", "No link"], ["index.html", "Home"], ["explore.html", "Explore"], ["category.html?cat=Outerwear", "Outerwear"], ["category.html?cat=Shoes", "Shoes"], ["category.html?cat=Bags", "Bags"], ["__other", "Other (type it)"]];
+  let newsEdit = null, newsImg = "";
+
+  function resizeToJpeg(file, max) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.toBlob((b) => b ? resolve(b) : reject(new Error("Could not read the picture")), "image/jpeg", 0.85);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read the picture")); };
+      img.src = url;
+    });
+  }
+
+  async function loadNews() {
+    const { data, error } = await sb.rpc("admin_list_announcements");
+    if (error) { note("Could not load announcements: " + (/function|schema cache|does not exist/i.test(error.message) ? "run announcements_2.sql in Supabase first." : error.message), true); return; }
+    const list = $("list"); list.textContent = "";
+    const rows = data || [];
+    const e = newsEdit ? rows.find((r) => r.id === newsEdit) : null;
+    if (newsEdit && !e) newsEdit = null;
+    newsImg = e ? (e.image_url || "") : newsImg;
+
+    const form = el("div", "card"); form.style.marginBottom = "12px";
+    const mk = (label, node) => { const w = el("div"); w.style.margin = "0 0 10px"; const l = el("label", "", label); l.style.cssText = "display:block;font-size:13px;font-weight:700;margin-bottom:4px"; w.appendChild(l); w.appendChild(node); form.appendChild(w); return node; };
+    const fieldCss = "width:100%;padding:10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:15px;background:#fff;color:inherit;box-sizing:border-box";
+    form.appendChild(Object.assign(el("h3", "", e ? "Edit announcement" : "New announcement"), { style: "margin:0 0 10px;font-size:16px" }));
+    const t = mk("Title", el("input")); t.style.cssText = fieldCss; t.maxLength = 120; t.placeholder = "Example: Free delivery this weekend"; t.value = e ? e.title : "";
+    const b = mk("Message", el("textarea")); b.style.cssText = fieldCss + ";min-height:90px"; b.maxLength = 500; b.placeholder = "What do you want customers to know?"; b.value = e ? e.body : "";
+    const cnt = el("div", "", ""); cnt.style.cssText = "font-size:12px;opacity:.6;margin:-6px 0 10px;text-align:right";
+    const upd = () => { cnt.textContent = b.value.length + "/500"; }; b.addEventListener("input", upd); upd(); form.appendChild(cnt);
+
+    const pic = el("div"); const prev = el("img"); prev.style.cssText = "width:84px;height:84px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px"; prev.hidden = !newsImg; if (newsImg) prev.src = newsImg;
+    const file = el("input"); file.type = "file"; file.accept = "image/*";
+    const rm = el("button", "", "Remove picture"); rm.type = "button"; rm.style.cssText = "margin-top:6px;padding:6px 10px;border:1.5px solid var(--line);background:#fff;border-radius:10px;font:inherit;font-size:13px"; rm.hidden = !newsImg;
+    pic.appendChild(prev); pic.appendChild(file); pic.appendChild(rm); mk("Picture (optional)", pic);
+    file.addEventListener("change", async () => {
+      const f = file.files && file.files[0]; if (!f) return;
+      try {
+        toast("Uploading picture...");
+        const blob = await resizeToJpeg(f, 800);
+        const path = "a-" + Date.now() + ".jpg";
+        const up = await sb.storage.from("announcement-images").upload(path, blob, { contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        newsImg = sb.storage.from("announcement-images").getPublicUrl(path).data.publicUrl;
+        prev.src = newsImg; prev.hidden = false; rm.hidden = false; toast("Picture added");
+      } catch (err) { toast("Could not upload the picture: " + (err.message || err), true); }
+      file.value = "";
+    });
+    rm.addEventListener("click", () => { newsImg = ""; prev.hidden = true; rm.hidden = true; });
+
+    const sel = el("select"); sel.style.cssText = fieldCss;
+    NEWS_LINKS.forEach(([v, l]) => { const o = el("option", "", l); o.value = v; sel.appendChild(o); });
+    const other = el("input"); other.style.cssText = fieldCss + ";margin-top:6px"; other.placeholder = "page.html or https://..."; other.hidden = true;
+    const wrap = el("div"); wrap.appendChild(sel); wrap.appendChild(other); mk("When tapped, open (optional)", wrap);
+    const cur = e && e.link ? e.link : "";
+    if (cur) { if (NEWS_LINKS.some(([v]) => v === cur)) sel.value = cur; else { sel.value = "__other"; other.value = cur; other.hidden = false; } }
+    sel.addEventListener("change", () => { other.hidden = sel.value !== "__other"; });
+
+    const go = el("button", "", e ? "Save changes" : "Post announcement"); go.type = "button"; go.style.cssText = "width:100%;padding:13px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:inherit;font-weight:700;font-size:15px";
+    form.appendChild(go);
+    if (e) { const c = el("button", "", "Cancel"); c.type = "button"; c.style.cssText = "width:100%;margin-top:6px;padding:11px;border:1.5px solid var(--line);background:#fff;border-radius:12px;font:inherit;font-size:14px"; c.addEventListener("click", () => { newsEdit = null; newsImg = ""; loadNews(); }); form.appendChild(c); }
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      const link = sel.value === "__other" ? other.value : sel.value;
+      const r = await sb.rpc("admin_save_announcement", { p_id: e ? e.id : null, p_title: t.value, p_body: b.value, p_image: newsImg || null, p_link: link || null, p_active: e ? e.active : true });
+      go.disabled = false;
+      if (r.error) { toast(r.error.message.replace(/^.*?:\s*/, ""), true); return; }
+      toast(e ? "Saved" : "Posted. Customers can see it now."); newsEdit = null; newsImg = ""; loadNews();
+    });
+    list.appendChild(form);
+
+    list.appendChild(Object.assign(el("h3", "", "Posted (" + rows.length + ")"), { style: "margin:14px 2px 8px;font-size:15px" }));
+    if (!rows.length) list.appendChild(el("p", "note", "Nothing posted yet."));
+    rows.forEach((r) => {
+      const c = el("div", "card"); c.style.marginBottom = "10px";
+      const top = el("div"); top.style.cssText = "display:flex;gap:10px";
+      if (r.image_url) { const im = el("img"); im.src = r.image_url; im.alt = ""; im.style.cssText = "width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none"; top.appendChild(im); }
+      const tx = el("div"); tx.appendChild(Object.assign(el("div", "", r.title), { style: "font-weight:700" }));
+      tx.appendChild(Object.assign(el("div", "", r.body), { style: "font-size:14px;margin-top:2px;opacity:.85" }));
+      tx.appendChild(Object.assign(el("div", "", (r.active ? "Showing" : "Hidden") + " · " + new Date(r.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + (r.link ? " · opens " + r.link : "")), { style: "font-size:12px;opacity:.6;margin-top:4px" }));
+      top.appendChild(tx); c.appendChild(top);
+      const bar = el("div"); bar.style.cssText = "display:flex;gap:6px;margin-top:10px";
+      const btn = (txt, fn, danger) => { const x = el("button", "", txt); x.type = "button"; x.style.cssText = "flex:1;padding:9px;border:1.5px solid " + (danger ? "#c2410c" : "var(--line)") + ";background:#fff;border-radius:10px;font:inherit;font-size:13px;color:" + (danger ? "#c2410c" : "inherit"); x.addEventListener("click", fn); bar.appendChild(x); };
+      btn("Edit", () => { newsEdit = r.id; loadNews(); window.scrollTo(0, 0); });
+      btn(r.active ? "Hide" : "Show", async () => { const q = await sb.rpc("admin_set_announcement_active", { p_id: r.id, p_active: !r.active }); if (q.error) toast(q.error.message, true); else loadNews(); });
+      btn("Delete", async () => { if (!confirm("Delete this announcement for good?")) return; const q = await sb.rpc("admin_delete_announcement", { p_id: r.id }); if (q.error) toast(q.error.message, true); else loadNews(); }, true);
+      c.appendChild(bar); list.appendChild(c);
+    });
+  }
+
   /* ---------- payment issues ---------- */
   let payShowResolved = false;
   const PAY_KINDS = {
@@ -1433,6 +1530,7 @@
     if (status === "reports") { return loadReports(); }
     if (status === "products") { return loadProducts(); }
     if (status === "payments") { return loadPayments(); }
+    if (status === "news") { return loadNews(); }
     if (status === "sellers") { return loadSellers(); }
     const { data, error } = await sb
       .from("seller_applications")
