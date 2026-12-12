@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="cartkey.js?v=1"></script>
+  <script src="popnum.js?v=1"></script>
   <script src="slide.js?v=1"></script>
   <script src="dark.js?v=8"></script>
 <script>try{var __m=function(){localStorage.setItem("bodegsLastSeen",String(Date.now()))};__m();setInterval(__m,10000);document.addEventListener("visibilitychange",__m);addEventListener("pagehide",__m)}catch(e){}</script>
@@ -394,6 +395,7 @@ function bodegsShowPrice(el, amount, cur) {
         /* ----- basics ----- */
         $("productName").textContent = product.name;
         bodegsShowPrice($("productPrice"), product.price, product.currency);
+        if (window.BODEGSPop) BODEGSPop($("productPrice"), null, { origin: "left center" });
         (function () {
           var B = window.BODEGS, was = B && B.saleOld ? B.saleOld(product) : null;
           if (was) {

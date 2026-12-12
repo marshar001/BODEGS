@@ -3,6 +3,7 @@
 <head>
 <script>try{if(/\/product\.html/.test(document.referrer||""))document.documentElement.classList.add("cart-pp")}catch(e){}</script>
   <script src="cartkey.js?v=1"></script>
+  <script src="popnum.js?v=1"></script>
   <script src="dark.js?v=8"></script>
   <script src="press.js?v=1" defer></script>
   <meta charset="UTF-8">
@@ -392,6 +393,10 @@ if (lastProductPage) {
   ${any ? "Checkout" : "Select an item to checkout"}
 </button>
     `;
+      if (window.BODEGSPop) {
+        const rows = orderSummary.querySelectorAll(".cart-summary-row strong, .cart-summary-total strong");
+        ["sub", "fee", null, "tot"].forEach(function (k, i) { if (k && rows[i]) BODEGSPop(rows[i], "cart_" + k, { origin: "right center" }); });
+      }
       const btn = orderSummary.querySelector("#cartCheckoutButton");
       btn.addEventListener("click", () => {
         if (any) window.location.href = "checkout.html";

@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <script src="cartkey.js?v=1"></script>
+  <script src="popnum.js?v=1"></script>
   <script src="dark.js?v=3"></script>
 <script>try{var __m=function(){localStorage.setItem("bodegsLastSeen",String(Date.now()))};__m();setInterval(__m,10000);document.addEventListener("visibilitychange",__m);addEventListener("pagehide",__m)}catch(e){}</script>
   <script src="press.js?v=1" defer></script>
@@ -451,6 +452,11 @@
       document.getElementById("checkoutFeeLabel").textContent = "Service fee (" + window.BODEGSPrice.feePercent + "%)";
       document.getElementById("checkoutFee").textContent = window.BODEGSPrice.money(sums.fee);
       checkoutTotal.textContent = window.BODEGSPrice.money(sums.total);
+      if (window.BODEGSPop) {
+        BODEGSPop(checkoutSubtotal, "co_sub", { origin: "right center" });
+        BODEGSPop(document.getElementById("checkoutFee"), "co_fee", { origin: "right center" });
+        BODEGSPop(checkoutTotal, "co_tot", { origin: "right center" });
+      }
     }
   // BODEGS DEMO ORDER FLOW
     const placeDemoOrderButton =
@@ -474,6 +480,7 @@
         text.textContent = "We are confirming order " + code + ". It will show as Paid in My Orders in a few minutes.";
       }
       document.getElementById("psTotal").textContent = naira;
+      if (window.BODEGSPop) setTimeout(function () { BODEGSPop(document.getElementById("psTotal"), null); }, 150);
       document.getElementById("psBackdrop").hidden = false;
       document.getElementById("psView").onclick = function () { window.location.href = "orders.html"; };
       document.getElementById("psMore").onclick = function () { window.location.href = "index.html"; };
