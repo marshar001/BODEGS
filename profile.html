@@ -687,11 +687,12 @@
       <!-- QUICK BUTTONS -->
       <div class="quick-row">
         <a href="notifications.html" class="quick-btn">
-          <span class="quick-icon">
+          <span class="quick-icon" style="position:relative">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"></path>
               <path d="M10 20.5a2 2 0 0 0 4 0"></path>
             </svg>
+            <b id="notifBadge" hidden style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;box-sizing:border-box;box-shadow:0 0 0 2px #fff"></b>
           </span>
           <span>
             <strong>Notifications</strong>
@@ -1022,18 +1023,25 @@
         document.getElementById("cartCount").textContent =
           cartTotal === 1 ? "1 item" : cartTotal + " items";
 
+        refreshNotifBadge();
       }
 
-      /* The real order count comes from your account, not from this phone. */
-      async function refreshOrderCount() {
+      /* Red number on Notifications = announcements you have not opened yet. Opening the page clears it; a new one brings it back. */
+      async function refreshNotifBadge() {
         try {
-          const got = await sb.auth.getUser();
-          const id = got && got.data && got.data.user && got.data.user.id;
-          if (!id) return;
-          const res = await sb.from("orders").select("id", { count: "exact", head: true }).eq("user_id", id);
-          if (res.error || typeof res.count !== "number") return;
+          const badge = document.getElementById("notifBadge");
+          if (!badge) return;
+          let seen = 0, cleared = 0;
+          try { seen = Number(localStorage.getItem("bodegsNotifSeenAt") || 0); cleared = Number(localStorage.getItem("bodegsNotifClearedAt") || 0); } catch (e) {}
+          const since = Math.max(seen, cleared);
+          const res = await sb.from("announcements").select("created_at").eq("active", true).order("created_at", { ascending: false }).limit(30);
+          if (res.error || !res.data) return;
+          const n = res.data.filter(function (r) { return new Date(r.created_at).getTime() > since; }).length;
+          badge.textContent = n > 99 ? "99+" : String(n);
+          badge.hidden = n === 0;
         } catch (error) { /* keep what is shown */ }
       }
+      window.addEventListener("pageshow", refreshNotifBadge);
 
       /* Profile photo: resized to a small square, shown at once, and saved to your account so it follows you */
 

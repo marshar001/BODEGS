@@ -27,8 +27,9 @@
     .ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:24px}
     .box{background:#fff;color:#111;border-radius:24px;padding:24px;width:100%;max-width:340px}
     .box h2{margin:0 0 8px;font-size:20px}.box p{margin:0 0 20px;font-size:15px;line-height:1.5;opacity:.7}
-    .box button{display:block;width:100%;height:48px;border-radius:14px;border:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
-    .box .no{background:none;color:inherit;margin-bottom:6px}.box .yes{background:#dc5533;color:#fff}
+    .box button{display:block;width:100%;height:48px;border-radius:14px;border:2px solid transparent;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+    .box .no{background:none;color:inherit;margin-bottom:10px;border:2px solid rgba(0,0,0,.3)}
+    [data-theme=dark] .box .no{border-color:rgba(255,255,255,.45)}.box .yes{background:#dc5533;color:#fff}
     [data-theme=dark] .box{background:#2a2a2a;color:#f2f2f2}
     .empty{text-align:center;opacity:.7;padding:60px 10px;line-height:1.6}
     [data-theme=dark] body{background:#1b1b1b !important;color:#f2f2f2 !important}
@@ -64,6 +65,7 @@
       if (r.error) throw r.error;
       var since = clearedAt();
       var rows = ((r && r.data) || []).filter(function (a) { return new Date(a.created_at).getTime() > since; });
+      try { var all = (r && r.data) || []; if (all.length) localStorage.setItem("bodegsNotifSeenAt", String(Math.max.apply(null, all.map(function (a) { return new Date(a.created_at).getTime(); })))); } catch (e) {}
       clr.disabled = !rows.length;
       if (!rows.length) { list.innerHTML = '<div class="empty">No notifications yet.<br>Offers and news from BODEGS will show up here.</div>'; return; }
       list.innerHTML = rows.map(function (a) {
@@ -85,4 +87,3 @@
   </script>
 </body>
 </html>
-
