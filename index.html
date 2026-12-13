@@ -107,6 +107,9 @@
     [data-theme=dark] .ptr-logo i, [data-theme=dark] .ptr-logo b { background: #e6e6e6; }
     [data-theme=dark] .ptr-head p { color: #9a9a9a; }
     #ptrContent { position: relative; z-index: 1; background: var(--cream, #f5f0e7); min-height: 100vh; }
+    #ptrContent { display: flow-root; }
+    html { background: var(--cream, #f5f0e7); }
+    [data-theme=dark] html { background: #1b1b1b !important; }
     #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
     @media (prefers-reduced-motion: reduce) { .ptr-head.spin .ptr-logo b { animation-duration: 2s; } }
   </style>
@@ -1208,4 +1211,3 @@ document.addEventListener("click", function (e) {
 <script>if("serviceWorker" in navigator){addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
-
