@@ -543,64 +543,51 @@ if (lastProductPage) {
     });
 
   });
-  document.querySelectorAll(".cart-swipe").forEach(item => {
+  /* Swipe to remove: only a deliberate, mostly sideways drag counts (not scrolling, not a small slip). */
+  document.querySelectorAll(".cart-swipe").forEach((item, idx) => {
+    const card = item.querySelector(".cart-product");
+    const pid = (cartProducts[idx] && cartProducts[idx].productId) || "";
+    const REVEAL = 90, DEAD = 24, NEED = 75;
+    let sx = 0, sy = 0, dx = 0, mode = "", moved = false;
 
-  const card = item.querySelector(".cart-product");
+    function close() { card.style.transition = "transform 0.2s ease"; card.style.transform = ""; item.classList.remove("swiped"); }
 
-  let startX = 0;
-  let currentX = 0;
+    item.addEventListener("touchstart", e => {
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; dx = 0; mode = ""; moved = false;
+      card.style.transition = "none";
+      document.querySelectorAll(".cart-swipe.swiped").forEach(o => { if (o !== item) { const c = o.querySelector(".cart-product"); c.style.transition = "transform 0.2s ease"; c.style.transform = ""; o.classList.remove("swiped"); } });
+    }, { passive: true });
 
-  item.addEventListener("touchstart", event => {
+    item.addEventListener("touchmove", e => {
+      const x = e.touches[0].clientX - sx, y = e.touches[0].clientY - sy;
+      if (!mode) {
+        if (Math.abs(x) < DEAD && Math.abs(y) < DEAD) return;
+        mode = (Math.abs(x) > Math.abs(y) * 2.5) ? "swipe" : "scroll";
+      }
+      if (mode !== "swipe") return;
+      moved = true; dx = x;
+      const base = item.classList.contains("swiped") ? -REVEAL : 0;
+      card.style.transform = "translateX(" + Math.min(0, Math.max(base + x, -REVEAL)) + "px)";
+    }, { passive: true });
 
-    startX = event.touches[0].clientX;
-    currentX = startX;
+    item.addEventListener("touchend", () => {
+      card.style.transition = "transform 0.2s ease";
+      if (mode !== "swipe") { return; }
+      const opened = item.classList.contains("swiped");
+      if (!opened && dx < -NEED) { card.style.transform = "translateX(-" + REVEAL + "px)"; item.classList.add("swiped"); }
+      else if (opened && dx > NEED / 2) { close(); }
+      else { card.style.transform = opened ? "translateX(-" + REVEAL + "px)" : ""; }
+    });
 
-    card.style.transition = "none";
-
-  }, { passive: true });
-
-  item.addEventListener("touchmove", event => {
-
-    currentX = event.touches[0].clientX;
-
-    const distance = currentX - startX;
-
-    if (distance < 0) {
-
-      const move = Math.max(distance, -90);
-
-      card.style.transform =
-        `translateX(${move}px)`;
-
-    }
-
-  }, { passive: true });
-
-  item.addEventListener("touchend", () => {
-
-    const distance = currentX - startX;
-
-    card.style.transition =
-      "transform 0.2s ease";
-
-    if (distance < -50) {
-
-      card.style.transform =
-        "translateX(-90px)";
-
-      item.classList.add("swiped");
-
-    } else {
-
-      card.style.transform = "";
-
-            item.classList.remove("swiped");
-
-    }
-
+    /* Tap the picture or the details to open that product. */
+    card.style.cursor = "pointer";
+    card.addEventListener("click", e => {
+      if (moved) { moved = false; return; }
+      if (e.target.closest("button, input, label, a, .cart-product-controls")) return;
+      if (item.classList.contains("swiped")) { close(); return; }
+      if (pid) location.href = "product.html?id=" + encodeURIComponent(pid);
+    });
   });
-
-});
 
 }
 
