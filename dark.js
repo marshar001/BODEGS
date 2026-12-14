@@ -99,6 +99,33 @@
       t.setAttribute("content", bg);
     } catch (e) {}
   }
+  /* Both themes: the bar copies the colour of whatever really sits at the top edge of the page
+     (a header, a search area...), so there is never a second shade between bar and page. */
+  function topBar() {
+    try {
+      if (document.querySelector('meta[name="theme-color"][data-keep]')) return;
+      var el = document.elementFromPoint(Math.round(window.innerWidth / 2), 1), c = null;
+      while (el && el.nodeType === 1) {
+        var m = /rgba?\(([^)]+)\)/.exec(getComputedStyle(el).backgroundColor || "");
+        if (m) {
+          var p = m[1].split(/[ ,\/]+/).filter(Boolean).map(parseFloat);
+          var a = p.length > 3 && !isNaN(p[3]) ? p[3] : 1;
+          if (a >= 0.95) { c = "rgb(" + p[0] + "," + p[1] + "," + p[2] + ")"; break; }
+        }
+        el = el.parentElement;
+      }
+      if (!c) return;
+      var t = document.querySelector('meta[name="theme-color"]');
+      if (!t) { t = document.createElement("meta"); t.name = "theme-color"; document.head.appendChild(t); }
+      t.setAttribute("content", c);
+    } catch (e) {}
+  }
+  function runTop() {
+    topBar(); setTimeout(topBar, 350); setTimeout(topBar, 1200);
+  }
+  if (document.readyState === "complete") runTop(); else window.addEventListener("load", runTop);
+  window.addEventListener("pageshow", function () { setTimeout(topBar, 100); });
+
   if (!isDark) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lightBar); else lightBar();
     return;
