@@ -108,6 +108,10 @@
     [data-theme=dark] .ptr-head p { color: #9a9a9a; }
     #ptrContent { position: relative; z-index: 1; background: var(--cream, #f5f0e7); min-height: 100vh; }
     #ptrContent { display: flow-root; }
+    /* pull-to-refresh header takes the banner colour, so there is no light flash behind the banner */
+    .ptr-head { transition: background-color .4s ease; }
+    .ptr-head .ptr-logo i, .ptr-head .ptr-logo b { background: #f4ece1 !important; }
+    .ptr-head p { color: rgba(244, 236, 225, .72) !important; }
     html { background: var(--cream, #f5f0e7); }
     [data-theme=dark] html { background: #1b1b1b !important; }
     #ptrContent.snap { transition: transform .28s cubic-bezier(.2,.8,.3,1); }
@@ -525,6 +529,7 @@ function bodegsShowPrice(el, amount, cur) {
         const pc = document.getElementById("ptrContent");
         const page = pc ? getComputedStyle(pc).backgroundColor : "#f5f0e7";
         m.setAttribute("content", window.scrollY < 120 ? SLIDE_BAR[currentSlide] || SLIDE_BAR[0] : page);
+        window.bodegsBannerColor = SLIDE_BAR[currentSlide] || SLIDE_BAR[0];
       } catch (e) {}
     }
     let barTick = false;
@@ -1160,7 +1165,7 @@ function bodegsShowPrice(el, amount, cur) {
 
   var busy0;
   function setDist(d, snap) {
-    if (d && !head.dataset.bg) { head.dataset.bg = "1"; head.style.setProperty("background", getComputedStyle(wrap).backgroundColor, "important"); }
+    if (d) { head.style.setProperty("background", window.bodegsBannerColor || getComputedStyle(wrap).backgroundColor, "important"); }
     dist = d;
     wrap.classList.toggle("snap", !!snap);
     wrap.style.transform = d ? "translateY(" + d + "px)" : "";
