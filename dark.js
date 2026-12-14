@@ -293,6 +293,7 @@
       }
       try { if (el.matches(".trending-section,section.cat-panel")) { for (var q = 0; q < 4; q++) rec.d.push(["border-" + sides[q] + "-color", "rgba(255,255,255,.07)"]); } } catch (e) {}
       try { if (el.matches(".explore-header,.explore-intro,.cart-topbar")) rec.d.push(["background-color", PAGE]); } catch (e) {}   /* top bars share the page colour: one shade */
+      if (tag === "HTML" || tag === "BODY") { rec.d = rec.d.filter(function (x) { return x[0] !== "background-color"; }); rec.d.push(["background-color", PAGE]); }   /* page and screen behind it: one shade */
       if (el.id === "ptrContent") rec.d.push(["background-color", PAGE]);   /* the pull-to-refresh wrapper must stay the page colour */
       var bs = cs.boxShadow;
       if (bs && bs !== "none") {
