@@ -85,7 +85,24 @@
     if (e.persisted && nowDark !== isDark) location.reload();
   });
 
-  if (!isDark) return;
+  /* Status bar: light mode takes the page colour, so the bar and the page look like one piece
+     (a page can keep its own colour with <meta name="theme-color" data-keep content="#...">). */
+  function lightBar() {
+    try {
+      if (document.querySelector('meta[name="theme-color"][data-keep]')) return;
+      var bg = getComputedStyle(document.body).backgroundColor;
+      var m = /rgba?\(([^)]+)\)/.exec(bg || "");
+      var a = m ? parseFloat((m[1].split(/[ ,\/]+/).filter(Boolean)[3]) || "1") : 0;
+      if (!m || a === 0) bg = "#f5f0e7";
+      var t = document.querySelector('meta[name="theme-color"]');
+      if (!t) { t = document.createElement("meta"); t.name = "theme-color"; document.head.appendChild(t); }
+      t.setAttribute("content", bg);
+    } catch (e) {}
+  }
+  if (!isDark) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", lightBar); else lightBar();
+    return;
+  }
 
   var PAGE = "#1b1b1b", CARD = "#2c2c2c", CHIP = "#373737";
   var root = document.documentElement;
@@ -105,7 +122,7 @@
 
   var meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement("meta"); meta.name = "theme-color"; document.head.appendChild(meta); }
-  meta.content = PAGE;
+  if (!document.querySelector('meta[name="theme-color"][data-keep]')) meta.content = PAGE;
 
   /* ---------- colour maths ---------- */
   function parse(c) {
