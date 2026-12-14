@@ -2146,6 +2146,12 @@ body:has(.auth-page) {
   animation: bodegsTaglineReveal 0.8s ease 0.5s forwards;
 }
 
+/* installed app: the phone already shows the BODEGS wordmark on green, so keep it on screen
+   (no fade-in) and let the spinning O take over from it */
+@media (display-mode: standalone) {
+  .splash-logo { animation: none; opacity: 1; }
+}
+
 /* the splash stays green in dark mode */
 html[data-theme="dark"] .bodegs-splash,
 .bodegs-splash {
