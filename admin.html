@@ -1243,15 +1243,15 @@
     const days = Number(pricing.promo_history_days) || 14;
     const earliest = new Date(new Date(p.price_live_since || p.created_at).getTime() + days * 86400000);
     if (!(b0.markup > 0)) { box.appendChild(el("p", "hubmeta", "A discount comes out of your markup. Add a markup first.")); return; }
-    const DISC_PCTS = [5, 10, 15, 20, 25, 30, 35, 40];
+    const DISC_PCTS = [10, 15, 20, 25, 30, 35, 40, 45];
     const ctl = el("div"); ctl.style.cssText = "margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px";
     const dIn = el("input"); dIn.type = "number"; dIn.inputMode = "decimal"; dIn.min = "0"; dIn.max = String(b0.markup); dIn.step = "any"; dIn.placeholder = "Discount ₦";
     dIn.style.cssText = inputStyle; if (promoOn) dIn.value = String(dAmt);
     const dSel = el("select"); dSel.style.cssText = inputStyle;
-    const dOpt0 = el("option", "", "Choose % off"); dOpt0.value = ""; dSel.appendChild(dOpt0);
+    const dOpt0 = el("option", "", "Choose %"); dOpt0.value = ""; dSel.appendChild(dOpt0);
     DISC_PCTS.forEach((pc) => {
-      const amt = r2(b0.ref * pc / 100);
-      const o = el("option", "", pc + "% off · " + money2(amt) + (amt > b0.markup ? " (too much)" : "")); o.value = String(amt);
+      const amt = r2(b0.seller * pc / 100);
+      const o = el("option", "", pc + "% · " + money2(amt) + (amt > b0.markup ? " (too much)" : "")); o.value = String(amt);
       if (amt > b0.markup) o.disabled = true;
       dSel.appendChild(o);
     });
@@ -1265,12 +1265,12 @@
     const prev = el("p", "hubmeta"); prev.style.fontWeight = "600"; box.appendChild(prev);
     function dSync() {
       const v = Number(dIn.value);
-      const hit = DISC_PCTS.find((pc) => Math.abs(r2(b0.ref * pc / 100) - v) < 0.005);
-      dSel.value = hit != null && dIn.value !== "" ? String(r2(b0.ref * hit / 100)) : "";
+      const hit = DISC_PCTS.find((pc) => Math.abs(r2(b0.seller * pc / 100) - v) < 0.005);
+      dSel.value = hit != null && dIn.value !== "" ? String(r2(b0.seller * hit / 100)) : "";
       if (!(v > 0)) { prev.textContent = ""; return; }
       if (v > b0.markup) { prev.textContent = "Too much. The most you can take off is " + money2(b0.markup) + "."; return; }
       const b = priceBreakdown(p, v);
-      prev.textContent = "Buyer pays " + money2(b.selling) + " instead of " + money2(b.ref) + " (" + (Math.round(v * 1000 / b.ref) / 10) + "% off). BODEGS keeps " + money2(b.keeps) + ".";
+      prev.textContent = money2(v) + " off (" + (Math.round(v * 1000 / b0.seller) / 10) + "% of seller price) → buyer pays " + money2(b.selling) + " instead of " + money2(b.ref) + ". BODEGS keeps " + money2(b.keeps) + ".";
     }
     dSel.addEventListener("change", () => { if (dSel.value === "") return; dIn.value = dSel.value; dSync(); });
     dIn.addEventListener("input", dSync);
@@ -1339,7 +1339,8 @@
     editBtn.style.cssText = "padding:8px 14px;min-width:0;font-size:13px;flex:none;align-self:flex-start";
     editBtn.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      box.hidden = false;
+      if (!box.hidden) { box.hidden = true; editBtn.textContent = "Edit"; wrap.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+      box.hidden = false; editBtn.textContent = "Close";
       const inp = box._markupInput;
       setTimeout(() => { (inp || box).scrollIntoView({ block: "center", behavior: "smooth" }); if (inp) { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} } }, 50);
     });
@@ -1353,8 +1354,7 @@
     wrap.appendChild(flag);
 
     const box = el("div"); box.hidden = true;
-    head.style.cursor = "pointer";
-    head.addEventListener("click", () => { box.hidden = !box.hidden; });
+    head.style.cursor = "default";
     wrap.appendChild(box);
 
     if (p.description) { const d = el("p", "hubmeta", p.description); d.style.whiteSpace = "pre-wrap"; box.appendChild(d); }
@@ -1580,7 +1580,7 @@
     top.appendChild(el("div", "", "You set the markup on each product · discounts come out of the markup · seller commission " + pricing.seller_commission_percent + "% of the seller's price"));
     list.appendChild(top);
     if (!rows.length) { list.appendChild(el("p", "sub", prodStatus === "pending" ? "No products are waiting for approval." : "Nothing here.")); return; }
-    list.appendChild(el("p", "sub", rows.length + " product(s) · tap one to see all the details"));
+    list.appendChild(el("p", "sub", rows.length + " product(s) · tap Edit to open one"));
     rows.forEach((p) => list.appendChild(productCard(p)));
   }
 
