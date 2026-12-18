@@ -836,9 +836,12 @@
       cursor: pointer;
     }
   </style>
+<link rel="stylesheet" href="nav.css?v=1">
 </head>
 
 <body>
+<nav class="bottom-nav" aria-label="Main" data-bn="1"><div class="bn-wrap"><div class="bn-pill" style="transform:translateX(300%)"><i></i></div><a class="nav-item" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.6 12 4l8 6.6V19a1.6 1.6 0 0 1-1.6 1.6H5.6A1.6 1.6 0 0 1 4 19v-8.4Z"></path><path d="M9.5 20.6v-5.4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v5.4"></path></svg><span class="bn-label">Home</span></a><a class="nav-item" href="explore.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.6"></circle><path d="m16.2 16.2 4 4"></path></svg><span class="bn-label">Explore</span></a><a class="nav-item" href="cart.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 8.4h11.6l.9 11a1.2 1.2 0 0 1-1.2 1.3H6.5a1.2 1.2 0 0 1-1.2-1.3l.9-11Z"></path><path d="M9 10.6V7.8a3 3 0 0 1 6 0v2.8"></path></svg><span class="bn-label">Cart</span></a><a class="nav-item active" href="orders.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.7 3.8h10.6A1.7 1.7 0 0 1 19 5.5v14.7l-2.33-1.5-2.34 1.5-2.33-1.5-2.33 1.5-2.34-1.5L5 20.2V5.5a1.7 1.7 0 0 1 1.7-1.7Z"></path><path d="M8.6 9h6.8M8.6 12.6h6.8"></path></svg><span class="bn-label">Orders</span></a><a class="nav-item" href="profile.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"></circle><path d="M4.8 20.2c.7-3.6 3.6-5.6 7.2-5.6s6.5 2 7.2 5.6"></path></svg><span class="bn-label">Profile</span></a></div></nav>
+<script>(function(){try{var n=document.querySelector("nav.bottom-nav"),p=n.querySelector(".bn-pill"),l=n.querySelectorAll("a.nav-item"),c=-1,i;for(i=0;i<l.length;i++){if(l[i].classList.contains("active")){c=i}}var v=sessionStorage.getItem("bodegsNavPrev");if(c>=0&&v!==null&&v!==""){v=Number(v);if(v!==c&&v>=0&&v<l.length){p.style.transform="translateX("+v*100+"%)";n.classList.add("bn-moving");l[v].classList.add("bn-was")}}var q=0;try{JSON.parse(localStorage.getItem("weraeCart")||"[]").forEach(function(x){q+=Number(x.quantity||1)})}catch(e){}if(q>0){var b=document.createElement("span");b.className="bn-badge";b.style.left="calc(50% + 6px)";b.textContent=q>99?"99+":String(q);n.querySelector(".bn-wrap").appendChild(b)}}catch(e){}})();</script>
 
   <main class="orders-page">
 
@@ -1869,7 +1872,7 @@
     loadMyOrders();
   </script>
 
-<script src="nav.js?v=9"></script>
+<script src="nav.js?v=10"></script>
 </body>
   </html>
   
