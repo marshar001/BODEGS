@@ -54,10 +54,12 @@
     "nav.bottom-nav .bn-wrap{position:relative;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;height:100%;padding:0 6px}",
     "nav.bottom-nav .bn-pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 5);pointer-events:none}",
     "nav.bottom-nav .bn-pill i{position:absolute;inset:0;border-radius:22px;background:rgba(255,255,255,.18)}",
-    "nav.bottom-nav .bn-pill.go{transition:transform .42s cubic-bezier(.34,1.32,.5,1)}",
+    "nav.bottom-nav .bn-pill.go{transition:transform .5s cubic-bezier(.22,1,.36,1)}",
     "nav.bottom-nav a.nav-item{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;width:100%;padding:0;border:0;border-radius:22px;background:transparent;color:rgba(255,255,255,.65);font-family:Arial,sans-serif;font-size:10px;font-weight:400;letter-spacing:0;text-decoration:none;transition:color .25s ease,transform .15s ease}",
     "nav.bottom-nav a.nav-item:active{transform:scale(.95)}",
     "nav.bottom-nav a.nav-item.active{background:transparent;color:#fff;font-weight:600}",
+    "nav.bottom-nav.bn-moving a.nav-item.active{color:rgba(255,255,255,.65);font-weight:400}",
+    "nav.bottom-nav.bn-moving a.nav-item.bn-was{color:#fff;font-weight:600}",
     "nav.bottom-nav a.nav-item svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
     "nav.bottom-nav a.nav-item span.bn-label{display:block;line-height:1.2}",
     "nav.bottom-nav .bn-badge{position:absolute;top:8px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#fff;color:#173b32;font:700 10px/16px Arial,sans-serif;text-align:center}",
@@ -125,9 +127,27 @@
     }
     nav.appendChild(wrap);
 
-    // the highlight sits straight on this page's tab (no gliding from the previous tab)
+    // the highlight starts where the last page left it, then glides to this tab.
+    // Until it arrives, the old tab stays lit and the new one stays dim, so the two never disagree.
+    var prev = cur;
+    try { var p = sessionStorage.getItem("bodegsNavPrev"); if (p !== null && p !== "") { prev = Number(p); } } catch (e) {}
     if (cur >= 0) {
-      pill.style.transform = "translateX(" + (cur * 100) + "%)";
+      var links = wrap.querySelectorAll("a.nav-item");
+      var moving = prev !== cur && prev >= 0 && prev < links.length;
+      pill.style.transform = "translateX(" + ((moving ? prev : cur) * 100) + "%)";
+      if (moving) {
+        nav.classList.add("bn-moving");
+        links[prev].classList.add("bn-was");
+        pill.getBoundingClientRect();
+        requestAnimationFrame(function () {
+          pill.classList.add("go");
+          pill.style.transform = "translateX(" + (cur * 100) + "%)";
+        });
+        setTimeout(function () {
+          nav.classList.remove("bn-moving");
+          links[prev].classList.remove("bn-was");
+        }, 380);
+      }
       try { sessionStorage.setItem("bodegsNavPrev", String(cur)); } catch (e) {}
     }
   }
