@@ -1087,19 +1087,20 @@
     const tot = el("p", "cap"); tot.textContent = "Last 12 months: revenue " + nairaFull(sum("revenue")) + " · expenses " + nairaFull(sum("payouts") + sum("refunds") + sum("costs")) + ". Add your own costs under Costs.";
     card.appendChild(tot);
 
-    // What BODEGS earns: the buyer's 15% service fee plus the 15% commission, on delivered orders.
+    // What BODEGS earns: the markup you kept (after discounts) plus the 15% seller commission, on delivered orders.
     const earn = el("div", "card"); home.appendChild(earn);
     earn.appendChild(el("h2", "", "What BODEGS earns"));
     const earnBody = el("p", "cap", "Loading..."); earn.appendChild(earnBody);
     sb.rpc("admin_earnings").then(({ data: e, error: ee }) => {
-      if (ee || !e) { earnBody.textContent = "Run pricing_3.sql in Supabase to see this."; return; }
+      if (ee || !e) { earnBody.textContent = "Run markup_1.sql in Supabase to see this."; return; }
       earnBody.remove();
       const m2 = (n) => { n = Number(n) || 0; const w = Math.abs(n - Math.round(n)) < 0.005; return "\u20A6" + n.toLocaleString("en-NG", { minimumFractionDigits: w ? 0 : 2, maximumFractionDigits: 2 }); };
       const row = (a, b, bold) => { const r = el("div", "costrow"); r.style.cssText = "display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(128,128,128,.18);"; const x = el("span", "", a), y = el(bold ? "b" : "span", "", b); r.appendChild(x); r.appendChild(y); earn.appendChild(r); };
       earn.appendChild(el("p", "cap", "Delivered orders only, not counting refunds. " + (e.items || 0) + " items."));
       row("Buyers paid", m2(e.buyers_paid));
       row("Sellers' own prices", m2(e.seller_prices));
-      row("Buyer service fees (15%)", m2(e.service_fees));
+      row("Markup kept (after discounts)", m2(e.markup_kept));
+      if (Number(e.service_fees) > 0) row("Buyer service fees (earlier orders)", m2(e.service_fees));
       row("Seller commissions (15%)", m2(e.commissions));
       row("Sellers receive", m2(e.seller_payouts));
       row("Discounts given", m2(e.discounts_given));
@@ -1150,91 +1151,128 @@
 
   // ---------- Product approval: new products stay hidden until you approve them ----------
   let prodStatus = "pending";
-  let pricing = { markup_percent: 45, buyer_fee_percent: 15, seller_commission_percent: 15, promo_history_days: 14 };
+  let pricing = { markup_percent: 0, buyer_fee_percent: 0, seller_commission_percent: 15, promo_history_days: 14 };
   let pricingReady = false;
   const money2 = (n) => { const v = Number(n || 0); return "₦" + v.toLocaleString("en-NG", { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
   const lagosDay = (d) => new Date(d).toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
   const shortDay = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Lagos" });
+  const r2 = (n) => Math.round(n * 100) / 100;
 
-  // What the buyer pays and what everyone keeps, for a given discount (0 = normal price).
-  function priceBreakdown(p, discount) {
+  // What the buyer pays and what everyone keeps. discountAmt = naira taken off the normal price (0 = none).
+  // The markup is typed by you per product. A discount comes only out of the markup.
+  function priceBreakdown(p, discountAmt, markupOverride) {
     const seller = Number(p.price_ngn) || 0;
-    const ref = Number(p.reference_price) || Math.round(seller * (100 + pricing.markup_percent)) / 100;
-    const selling = discount ? Math.round(ref * (100 - discount)) / 100 : ref;
-    const fee = Math.round(selling * pricing.buyer_fee_percent) / 100;
-    const total = Math.round((selling + fee) * 100) / 100;
-    const commission = Math.round(seller * pricing.seller_commission_percent) / 100;
-    const payout = Math.round((seller - commission) * 100) / 100;
-    return { seller, ref, selling, fee, total, commission, payout, keeps: Math.round((total - payout) * 100) / 100 };
+    let markup, ref;
+    if (markupOverride != null) { markup = Number(markupOverride) || 0; ref = r2(seller + markup); }
+    else {
+      ref = Number(p.reference_price) || seller;
+      markup = p.markup_amount != null ? Number(p.markup_amount) : Math.max(r2(ref - seller), 0);
+    }
+    const off = Math.min(Number(discountAmt) || 0, markup);
+    const selling = r2(ref - off);
+    const commission = r2(seller * pricing.seller_commission_percent / 100);
+    const payout = r2(seller - commission);
+    return { seller, markup, ref, off, selling, commission, payout, keeps: r2(selling - payout) };
+  }
+  function promoAmount(p) {
+    const on = Number(p.discount_percent) > 0 && p.promo_start && p.promo_end;
+    if (!on) return 0;
+    if (p.discount_amount != null) return Number(p.discount_amount);
+    const ref = Number(p.reference_price) || Number(p.price_ngn) || 0;
+    return r2(ref * Number(p.discount_percent) / 100);
   }
   const PROMO_ERRORS = {
-    not_approved: "Approve the product first.", bad_percent: "Choose one of the listed discounts.", dates_needed: "Choose a start date and an end date.",
-    bad_dates: "The end date must be after the start date.", below_floor: "That discount would sell the product for less than the seller is paid."
+    not_approved: "Approve the product first.", bad_amount: "Type a discount amount in naira.", over_markup: "The discount cannot be more than your markup on this product.",
+    dates_needed: "Choose a start date and an end date.", bad_dates: "The end date must be after the start date.", no_product: "Product not found."
   };
+  const MARKUP_ERRORS = { bad_amount: "Type an amount of 0 or more.", too_big: "That markup is too big (more than 5 times the seller's price).", no_product: "Product not found." };
+  const inputStyle = "padding:10px;font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:10px;min-width:0";
 
   function pricingBlock(p, box) {
     const wrap = el("div", "evid"); wrap.style.marginTop = "8px";
     const line = (t) => { const d = el("div"); d.textContent = t; wrap.appendChild(d); };
     const promoOn = Number(p.discount_percent) > 0 && p.promo_start && p.promo_end;
+    const dAmt = promoAmount(p);
     const b0 = priceBreakdown(p, 0);
-    line("Seller's price " + money2(b0.seller) + " → normal price " + money2(b0.ref) + " (+" + pricing.markup_percent + "%)");
-    if (promoOn) line("Promotion: " + p.discount_percent + "% off from " + shortDay(p.promo_start) + " to " + shortDay(p.promo_end) + " → " + money2(priceBreakdown(p, Number(p.discount_percent)).selling));
-    const sh = priceBreakdown(p, promoOn ? Number(p.discount_percent) : 0);
-    line("Buyer pays " + money2(sh.selling) + " + " + pricing.buyer_fee_percent + "% service fee " + money2(sh.fee) + " = " + money2(sh.total) +
-      ". Seller gets " + money2(sh.payout) + " (after " + pricing.seller_commission_percent + "% commission). BODEGS keeps " + money2(sh.keeps) + ".");
+    line("Seller's price " + money2(b0.seller) + " + your markup " + money2(b0.markup) + " = normal price " + money2(b0.ref));
+    if (promoOn) line("Discount " + money2(dAmt) + " (" + (Math.round(Number(p.discount_percent) * 100) / 100) + "% off) from " + shortDay(p.promo_start) + " to " + shortDay(p.promo_end) + " → buyer pays " + money2(priceBreakdown(p, dAmt).selling));
+    const sh = priceBreakdown(p, promoOn ? dAmt : 0);
+    line("Buyer pays " + money2(sh.selling) + ". Seller gets " + money2(sh.payout) + " (after " + pricing.seller_commission_percent + "% commission). BODEGS keeps " + money2(sh.keeps) + ".");
     box.appendChild(wrap);
-    if (!pricingReady) { line("Run pricing_1.sql in Supabase to switch promotions on."); return; }
-    if (p.approval_status !== "approved") return;
+    if (!pricingReady) { line("Run markup_1.sql in Supabase to switch markup and discounts on."); return; }
 
-    // ---- promotion controls ----
+    // ---- markup (typed by you, in naira) ----
+    const mk = el("div"); mk.style.cssText = "margin-top:8px;display:flex;gap:8px;align-items:center";
+    const mkLab = el("span", "hubmeta", "Markup ₦"); mkLab.style.margin = "0";
+    const mkIn = el("input"); mkIn.type = "number"; mkIn.inputMode = "decimal"; mkIn.min = "0"; mkIn.step = "any"; mkIn.value = String(b0.markup); mkIn.style.cssText = inputStyle + ";flex:1";
+    const mkSave = el("button", "btn go", "Save markup"); mkSave.type = "button";
+    mk.appendChild(mkLab); mk.appendChild(mkIn); mk.appendChild(mkSave);
+    box.appendChild(mk);
+    const mkPrev = el("p", "hubmeta"); box.appendChild(mkPrev);
+    mkIn.addEventListener("input", () => {
+      const v = Number(mkIn.value);
+      if (!(v >= 0)) { mkPrev.textContent = ""; return; }
+      const b = priceBreakdown(p, 0, v);
+      mkPrev.textContent = "Buyer would pay " + money2(b.selling) + ". Seller gets " + money2(b.payout) + ". BODEGS keeps " + money2(b.keeps) + ".";
+    });
+    mkSave.addEventListener("click", async () => {
+      const v = Number(mkIn.value);
+      if (mkIn.value === "" || !(v >= 0)) { toast("Type the markup in naira (0 or more).", true); return; }
+      if (promoOn && v !== b0.markup && !confirm("Changing the markup ends the current discount. Continue?")) return;
+      mkSave.disabled = true;
+      const { data, error } = await sb.rpc("admin_set_markup_amount", { p_product_id: String(p.id), p_amount: v });
+      if (error || data !== "ok") { toast(error ? error.message : (MARKUP_ERRORS[data] || String(data)), true); mkSave.disabled = false; return; }
+      toast("Markup saved."); load();
+    });
+    if (p.approval_status !== "approved") { box.appendChild(el("p", "hubmeta", "Set the markup, then approve. Discounts can be added once the product is approved.")); return; }
+
+    // ---- discount (typed in naira, never more than the markup) ----
     const days = Number(pricing.promo_history_days) || 14;
     const earliest = new Date(new Date(p.price_live_since || p.created_at).getTime() + days * 86400000);
-    const floor = Math.round(b0.seller * (100 - pricing.seller_commission_percent)) / 100;
+    if (!(b0.markup > 0)) { box.appendChild(el("p", "hubmeta", "A discount comes out of your markup. Add a markup first.")); return; }
     const ctl = el("div"); ctl.style.cssText = "margin-top:8px;display:grid;grid-template-columns:1fr 1fr;gap:8px";
-    const sel = el("select"); sel.style.cssText = "grid-column:1/-1;padding:10px;font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:10px";
-    const none = el("option", "", "No promotion"); none.value = ""; sel.appendChild(none);
-    [15, 20, 25, 30, 40].forEach((d) => {
-      const o = el("option", "", d + "% off → " + money2(priceBreakdown(p, d).selling)); o.value = String(d);
-      if (Math.round(b0.ref * (100 - d)) / 100 < floor) { o.disabled = true; o.textContent = d + "% off (below the seller's payout)"; }
-      sel.appendChild(o);
-    });
-    sel.value = promoOn ? String(Number(p.discount_percent)) : "";
+    const dIn = el("input"); dIn.type = "number"; dIn.inputMode = "decimal"; dIn.min = "0"; dIn.max = String(b0.markup); dIn.step = "any"; dIn.placeholder = "Discount ₦ (up to " + money2(b0.markup) + ")";
+    dIn.style.cssText = inputStyle + ";grid-column:1/-1"; if (promoOn) dIn.value = String(dAmt);
     const startIn = el("input"); startIn.type = "date"; startIn.min = lagosDay(earliest);
     const endIn = el("input"); endIn.type = "date";
-    [startIn, endIn].forEach((x) => { x.style.cssText = "padding:10px;font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:10px;min-width:0"; });
+    [startIn, endIn].forEach((x) => { x.style.cssText = inputStyle; });
     if (promoOn) { startIn.value = lagosDay(p.promo_start); endIn.value = lagosDay(p.promo_end); }
-    ctl.appendChild(sel); ctl.appendChild(startIn); ctl.appendChild(endIn);
+    ctl.appendChild(dIn); ctl.appendChild(startIn); ctl.appendChild(endIn);
     box.appendChild(ctl);
     box.appendChild(el("p", "hubmeta", "Earliest start: " + shortDay(earliest) + ". The normal price must have been live for " + days + " days first, so the 'was' price is real."));
-    sel.addEventListener("change", () => {
-      const d = Number(sel.value) || 0; const b = priceBreakdown(p, d);
-      prev.textContent = d ? "With " + d + "% off: buyer pays " + money2(b.selling) + " + fee " + money2(b.fee) + " = " + money2(b.total) + ". BODEGS keeps " + money2(b.keeps) + "." : "";
-    });
     const prev = el("p", "hubmeta"); box.appendChild(prev);
+    dIn.addEventListener("input", () => {
+      const v = Number(dIn.value);
+      if (!(v > 0)) { prev.textContent = ""; return; }
+      if (v > b0.markup) { prev.textContent = "Too much. The most you can take off is " + money2(b0.markup) + "."; return; }
+      const b = priceBreakdown(p, v);
+      prev.textContent = "Buyer pays " + money2(b.selling) + " instead of " + money2(b.ref) + ". BODEGS keeps " + money2(b.keeps) + ".";
+    });
     const acts = el("div", "actions");
-    const save = el("button", "btn go", "Save promotion"); save.type = "button";
+    const save = el("button", "btn go", "Save discount"); save.type = "button";
     save.addEventListener("click", async () => {
-      const d = Number(sel.value) || null;
-      if (!d) { toast("Choose a discount, or press End promotion.", true); return; }
+      const v = Number(dIn.value);
+      if (!(v > 0)) { toast("Type the discount in naira, or press End discount.", true); return; }
+      if (v > b0.markup) { toast("The discount cannot be more than your markup (" + money2(b0.markup) + ").", true); return; }
       if (!startIn.value || !endIn.value) { toast("Choose a start date and an end date.", true); return; }
       save.disabled = true;
-      const { data, error } = await sb.rpc("admin_set_promo", { p_product_id: String(p.id), p_percent: d,
+      const { data, error } = await sb.rpc("admin_set_discount", { p_product_id: String(p.id), p_amount: v,
         p_start: new Date(startIn.value + "T00:00:00+01:00").toISOString(), p_end: new Date(endIn.value + "T23:59:59+01:00").toISOString() });
       if (error || data !== "ok") {
         let m = error ? error.message : (PROMO_ERRORS[data] || String(data));
         if (!error && String(data).indexOf("too_early:") === 0) m = "Too early. The earliest start is " + shortDay(String(data).split(":")[1]) + ".";
         toast(m, true); save.disabled = false; return;
       }
-      toast("Promotion saved."); load();
+      toast("Discount saved."); load();
     });
     acts.appendChild(save);
     if (promoOn) {
-      const end = el("button", "btn reject", "End promotion"); end.type = "button";
+      const end = el("button", "btn reject", "End discount"); end.type = "button";
       end.addEventListener("click", async () => {
-        if (!confirm("End this promotion now? The product goes back to its normal price.")) return;
-        const { data, error } = await sb.rpc("admin_set_promo", { p_product_id: String(p.id), p_percent: null, p_start: null, p_end: null });
-        if (error || data !== "ok") { toast("Could not end the promotion.", true); return; }
-        toast("Promotion ended."); load();
+        if (!confirm("End this discount now? The product goes back to its normal price.")) return;
+        const { data, error } = await sb.rpc("admin_set_discount", { p_product_id: String(p.id), p_amount: null, p_start: null, p_end: null });
+        if (error || data !== "ok") { toast("Could not end the discount.", true); return; }
+        toast("Discount ended."); load();
       });
       acts.appendChild(end);
     }
@@ -1265,8 +1303,9 @@
     const body = el("div", "hubbody");
     body.appendChild(el("b", "", p.name || "Untitled product"));
     body.appendChild(el("span", "sub2", (p.store || "Seller") + (p.store_city ? " · " + p.store_city : "")));
-    body.appendChild(el("span", "sub2", nairaFull(p.price_ngn) + " seller price → " + nairaFull(priceBreakdown(p, 0).ref) + " normal price"));
-    body.appendChild(el("span", "sub2", "Added " + new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + (Number(p.discount_percent) > 0 && p.promo_end && new Date(p.promo_end) > new Date() ? " · " + p.discount_percent + "% promotion" : "")));
+    const bd0 = priceBreakdown(p, 0), promoNow = Number(p.discount_percent) > 0 && p.promo_end && new Date(p.promo_end) > new Date() && new Date(p.promo_start) <= new Date();
+    body.appendChild(el("span", "sub2", money2(bd0.seller) + " seller price + " + money2(bd0.markup) + " markup = " + money2(bd0.ref)));
+    body.appendChild(el("span", "sub2", "Added " + new Date(p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) + (promoNow ? " · " + money2(promoAmount(p)) + " discount running" : "")));
     row.appendChild(body);
     head.appendChild(row);
     wrap.appendChild(head);
@@ -1309,7 +1348,7 @@
         if (t === null) return;
         noteText = t.trim();
         if (!noteText) { toast("Please write a short note for the seller.", true); return; }
-      } else if (!confirm("Approve this product? It goes live for buyers straight away.")) return;
+      } else { const mkv = priceBreakdown(p, 0).markup; if (!confirm("Approve this product?\nMarkup: " + (mkv > 0 ? money2(mkv) : "none set (₦0)") + ".\nIt goes live for buyers straight away.")) return; }
       btn.disabled = true;
       const { data, error } = await sb.rpc("admin_review_product", { p_product_id: String(p.id), p_decision: decision, p_note: noteText });
       if (error || data !== "ok") { toast("Could not update: " + (error ? error.message : data), true); btn.disabled = false; return; }
@@ -1491,22 +1530,18 @@
       const ps = await sb.rpc("pricing_settings");
       if (!ps.error && ps.data) { pricing = ps.data; pricingReady = true; }
     } catch (e) {}
+    try {
+      const ids = rows.map((r) => String(r.id));
+      if (ids.length) {
+        const x = await sb.from("products").select("id, markup_amount, discount_amount").in("id", ids);
+        if (!x.error && x.data) {
+          const m = {}; x.data.forEach((r) => { m[String(r.id)] = r; });
+          rows.forEach((p) => { const e = m[String(p.id)]; if (e) { p.markup_amount = e.markup_amount; p.discount_amount = e.discount_amount; } });
+        }
+      }
+    } catch (e) {}
     const top = el("div", "evid"); top.style.margin = "0 0 8px";
-    top.appendChild(el("div", "", "Markup " + pricing.markup_percent + "% · buyer service fee " + pricing.buyer_fee_percent + "% · seller commission " + pricing.seller_commission_percent + "%"));
-    if (pricingReady) {
-      const mb = el("button", "linkbtn", "Change markup"); mb.type = "button";
-      mb.addEventListener("click", async () => {
-        const t = prompt("New markup % (now " + pricing.markup_percent + "). This changes every normal price and ends all promotions.", String(pricing.markup_percent));
-        if (t === null) return;
-        const v = Number(t);
-        if (!(v >= 0 && v <= 200)) { toast("Enter a number from 0 to 200.", true); return; }
-        if (!confirm("Change the markup to " + v + "%? Every normal price changes and all promotions end.")) return;
-        const r = await sb.rpc("admin_set_markup", { p_percent: v });
-        if (r.error || r.data !== "ok") { toast("Could not change the markup.", true); return; }
-        toast("Markup changed."); load();
-      });
-      top.appendChild(mb);
-    }
+    top.appendChild(el("div", "", "You set the markup on each product · discounts come out of the markup · seller commission " + pricing.seller_commission_percent + "% of the seller's price"));
     list.appendChild(top);
     if (!rows.length) { list.appendChild(el("p", "sub", prodStatus === "pending" ? "No products are waiting for approval." : "Nothing here.")); return; }
     list.appendChild(el("p", "sub", rows.length + " product(s) · tap one to see all the details"));

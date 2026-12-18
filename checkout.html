@@ -114,9 +114,9 @@
           <strong id="checkoutSubtotal">₦0</strong>
         </div>
 
-        <div class="checkout-summary-row">
-          <span id="checkoutFeeLabel">Service fee (15%)</span>
-          <strong id="checkoutFee">₦0</strong>
+        <div class="checkout-summary-row" id="checkoutDiscRow" style="display:none">
+          <span>Discount</span>
+          <strong id="checkoutDisc" style="color:#2e9e6b">-₦0</strong>
         </div>
 
         <div class="checkout-summary-row">
@@ -373,7 +373,7 @@
       `;
 
       checkoutSubtotal.textContent = "₦0";
-      document.getElementById("checkoutFee").textContent = "₦0";
+      document.getElementById("checkoutDiscRow").style.display = "none";
       checkoutTotal.textContent = "₦0";
 
     } else {
@@ -445,11 +445,12 @@
 
       const sums = window.BODEGSPrice.totals(cartProducts.map(product => ({
         price: Number(product.numericPrice ?? String(product.price ?? 0).replace(/[^\d.]/g, "")) || 0,
+        ref: Number(product.refPrice) || 0,
         quantity: product.quantity || 1
       })));
-      checkoutSubtotal.textContent = window.BODEGSPrice.money(sums.items);
-      document.getElementById("checkoutFeeLabel").textContent = "Service fee (" + window.BODEGSPrice.feePercent + "%)";
-      document.getElementById("checkoutFee").textContent = window.BODEGSPrice.money(sums.fee);
+      checkoutSubtotal.textContent = window.BODEGSPrice.money(sums.list);
+      document.getElementById("checkoutDiscRow").style.display = sums.discount > 0 ? "" : "none";
+      document.getElementById("checkoutDisc").textContent = "-" + window.BODEGSPrice.money(sums.discount);
       checkoutTotal.textContent = window.BODEGSPrice.money(sums.total);
     }
   // BODEGS DEMO ORDER FLOW

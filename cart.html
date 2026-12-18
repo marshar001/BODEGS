@@ -366,6 +366,7 @@ if (lastProductPage) {
     function selectedLines() {
       return cartProducts.filter(p => p.selected !== false).map(product => ({
         price: Number(product.numericPrice ?? String(product.price ?? 0).replace(/[^\d.]/g, "")) || 0,
+        ref: Number(product.refPrice) || 0,
         quantity: product.quantity || 1
       }));
     }
@@ -378,13 +379,13 @@ if (lastProductPage) {
 
       <div class="cart-summary-row">
         <span>Subtotal</span>
-        <strong>${window.BODEGSPrice.money(sums.items)}</strong>
+        <strong>${window.BODEGSPrice.money(sums.list)}</strong>
       </div>
 
-      <div class="cart-summary-row">
-        <span>Service fee (${window.BODEGSPrice.feePercent}%)</span>
-        <strong>${window.BODEGSPrice.money(sums.fee)}</strong>
-      </div>
+      ${sums.discount > 0 ? `<div class="cart-summary-row cart-summary-discount">
+        <span>Discount</span>
+        <strong style="color:#2e9e6b">-${window.BODEGSPrice.money(sums.discount)}</strong>
+      </div>` : ""}
 
       <div class="cart-summary-row">
         <span>Delivery</span>
