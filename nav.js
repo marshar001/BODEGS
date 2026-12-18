@@ -125,18 +125,9 @@
     }
     nav.appendChild(wrap);
 
-    // the highlight starts where the last page left it, then glides to this tab
-    var prev = cur;
-    try { var p = sessionStorage.getItem("bodegsNavPrev"); if (p !== null && p !== "") { prev = Number(p); } } catch (e) {}
+    // the highlight sits straight on this page's tab (no gliding from the previous tab)
     if (cur >= 0) {
-      pill.style.transform = "translateX(" + (prev * 100) + "%)";
-      pill.getBoundingClientRect();
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          pill.classList.add("go");
-          pill.style.transform = "translateX(" + (cur * 100) + "%)";
-        });
-      });
+      pill.style.transform = "translateX(" + (cur * 100) + "%)";
       try { sessionStorage.setItem("bodegsNavPrev", String(cur)); } catch (e) {}
     }
   }
