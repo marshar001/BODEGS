@@ -99,6 +99,11 @@
     .pv-info button.pv-add { width: 100%; height: 52px; border: 0; border-radius: 18px; corner-shape: squircle; background: #173b32; color: #fff; font: 700 16px Roboto, "Segoe UI", Arial, sans-serif; cursor: pointer; }
     .pv-info button.pv-add:disabled { opacity: .5; }
 
+    /* back button floats above the cart button (bottom right) */
+    #productBack.pp-back { position: fixed !important; top: auto !important; left: auto !important; right: calc(max(14px, calc(50% - 306px)) + 2px) !important; bottom: calc(84px + env(safe-area-inset-bottom)) !important; width: 46px !important; height: 46px !important; border-radius: 50% !important; background: #173b32 !important; color: #fff !important; box-shadow: 0 4px 14px rgba(0,0,0,.3); z-index: 950 !important; }
+    #productBack.pp-back svg { width: 22px !important; height: 22px !important; }
+    .pp-bar[hidden] ~ #productBack.pp-back { bottom: calc(20px + env(safe-area-inset-bottom)) !important; }
+
     /* ---------- sticky action bar ---------- */
     .pp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: flex; gap: 10px; padding: 10px max(14px, calc(50% - 306px)) calc(10px + env(safe-area-inset-bottom)); background: rgba(245,240,231,.96); border-top: 1px solid rgba(23,59,50,.1); backdrop-filter: blur(6px); }
     .pp-bar button { flex: 1; height: 50px; border-radius: 16px; font: 700 15px Arial, sans-serif; cursor: pointer; margin: 0; }
@@ -209,12 +214,6 @@
     <!-- ===== GALLERY ===== -->
     <section class="product-gallery">
 
-      <a href="index.html" class="back-button" id="productBack" aria-label="Back">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M15 5L8 12L15 19"></path>
-        </svg>
-      </a>
-
       <div class="main-product-image">
         <img id="mainProductImage" src="" alt="">
         <div id="photoCounter" class="photo-counter">1 / 1</div>
@@ -320,6 +319,13 @@
       <span id="productCartCount" class="product-cart-count" hidden>0</span>
     </a>
   </div>
+
+  <!-- Back button: floats just above the cart button, easy to reach with one thumb -->
+  <a href="index.html" class="back-button pp-back dk-skip" id="productBack" aria-label="Back">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 5L8 12L15 19"></path>
+    </svg>
+  </a>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
