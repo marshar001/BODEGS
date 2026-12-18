@@ -87,7 +87,7 @@
   }
 
   function build() {
-    if (!document.getElementById("bn-css")) {
+    if (!document.getElementById("bn-css") && !document.querySelector('link[href^="nav.css"]')) {
       var st = document.createElement("style");
       st.id = "bn-css";
       st.textContent = CSS;
@@ -96,26 +96,37 @@
     var nav = document.querySelector("nav.bottom-nav");
     if (!nav) { nav = document.createElement("nav"); nav.className = "bottom-nav"; document.body.appendChild(nav); }
     nav.setAttribute("aria-label", "Main");
-    nav.textContent = "";
 
     var cur = current();
-    var wrap = document.createElement("div");
-    wrap.className = "bn-wrap";
+    var wrap = nav.querySelector(".bn-wrap");
+    var pill;
+    if (wrap && wrap.querySelector(".bn-pill")) {
+      /* the page already carries the finished bar (so it shows from the first paint): just wake it up */
+      pill = wrap.querySelector(".bn-pill");
+      var oldBadge = wrap.querySelector(".bn-badge");
+      if (oldBadge) { oldBadge.remove(); }
+    } else {
+      nav.textContent = "";
+      wrap = document.createElement("div");
+      wrap.className = "bn-wrap";
 
-    var pill = document.createElement("div");
-    pill.className = "bn-pill";
-    pill.innerHTML = "<i></i>";
-    pill.hidden = cur < 0;
-    wrap.appendChild(pill);
+      pill = document.createElement("div");
+      pill.className = "bn-pill";
+      pill.innerHTML = "<i></i>";
+      pill.hidden = cur < 0;
+      wrap.appendChild(pill);
 
-    TABS.forEach(function (t, i) {
-      var a = document.createElement("a");
-      a.className = "nav-item" + (i === cur ? " active" : "");
-      a.href = t.href;
-      if (i === cur) { a.setAttribute("aria-current", "page"); }
-      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.icon + '</svg><span class="bn-label">' + t.label + "</span>";
-      wrap.appendChild(a);
-    });
+      TABS.forEach(function (t, i) {
+        var a = document.createElement("a");
+        a.className = "nav-item" + (i === cur ? " active" : "");
+        a.href = t.href;
+        if (i === cur) { a.setAttribute("aria-current", "page"); }
+        a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + t.icon + '</svg><span class="bn-label">' + t.label + "</span>";
+        wrap.appendChild(a);
+      });
+
+
+    }
 
     var n = cartCount();
     if (n > 0) {
@@ -207,6 +218,7 @@
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", checkDeletion); }
   else { checkDeletion(); }
 
-  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", build); }
-  else { build(); }
+  /* nav.js sits at the end of <body>, so the page is already there: build straight away (no waiting for DOMContentLoaded) */
+  if (document.body) { build(); }
+  else { document.addEventListener("DOMContentLoaded", build); }
 })();
