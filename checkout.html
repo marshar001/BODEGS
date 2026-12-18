@@ -177,6 +177,7 @@
 <script src="https://js.paystack.co/v2/inline.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
+<script src="addrform.js?v=1"></script>
 <script src="pricing.js?v=1"></script>
 <script>
 
@@ -195,6 +196,7 @@
     let addrWho = "guest";
     let addrList = [];      // saved addresses
     let chosen = null;      // {name, phone, address, city, state}
+    let chosenId = null;    // id of the saved address that is selected (only one at a time)
     let userMeta = {};
     const STATES = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","FCT Abuja","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara"];
 
@@ -204,11 +206,11 @@
     }
 
     function saveList() {
-      try { localStorage.setItem("weraeAddresses:" + addrWho, JSON.stringify(addrList)); } catch (e) {}
-      try { sb.auth.updateUser({ data: { bodegs_addresses: addrList } }); } catch (e) {}
+      BodegsAddr.save(addrWho, addrList);
     }
 
     function pickAddress(a) {
+      chosenId = a.id || null;
       chosen = {
         name: a.name || userMeta.full_name || "",
         phone: a.phone || "",
@@ -255,11 +257,11 @@
     }
 
     function drawList(sheet) {
-      sheet.innerHTML = '<div class="ad-head"><h3>Please select or enter a new delivery address</h3><button class="ad-x" type="button" aria-label="Close">×</button></div><div id="adItems"></div><button type="button" class="ad-add" id="adNew">Add new address</button>';
+      sheet.innerHTML = '<div class="ad-head"><h3>Please select or enter a new delivery address</h3><button class="ad-x" type="button" aria-label="Close">×</button></div><div id="adItems"></div>' + (addrList.length >= BodegsAddr.MAX ? '<p class="bx-limit">' + BodegsAddr.limitText + '</p>' : '<button type="button" class="ad-add" id="adNew">Add new address</button>');
       sheet.querySelector(".ad-x").addEventListener("click", closeSheet);
       const holder = sheet.querySelector("#adItems");
       addrList.forEach(function (a, i) {
-        const on = chosen && (a.line || "") === chosen.address && (a.city || "") === chosen.city;
+        const on = !!chosenId && a.id === chosenId;
         const d = document.createElement("div");
         d.className = "ad-item" + (on ? " sel" : "");
         d.innerHTML = '<b>' + escapeHTML(a.label || "Address " + (i + 1)) + '</b><p>' +
@@ -272,41 +274,30 @@
         });
         holder.appendChild(d);
       });
-      sheet.querySelector("#adNew").addEventListener("click", function () { drawForm(sheet); });
+      const nb = sheet.querySelector("#adNew");
+      if (nb) nb.addEventListener("click", function () { drawForm(sheet); });
       sheet.addEventListener("click", function (e) { e.stopPropagation(); });
     }
 
     function drawForm(sheet) {
-      const opts = STATES.map(s => '<option value="' + s + '">' + s + '</option>').join("");
+      if (addrList.length >= BodegsAddr.MAX) { drawList(sheet); return; }
       sheet.innerHTML = (addrList.length ? '<button type="button" class="ad-back" id="adBack">← Back to saved addresses</button>' : '') +
-        '<div class="ad-head"><h3>Add new address</h3><button class="ad-x" type="button" aria-label="Close">×</button></div>' +
-        '<div class="ad-form">' +
-        '<label>Full name<input id="fName" type="text" placeholder="Full name" autocomplete="name"></label>' +
-        '<label>Phone number<input id="fPhone" type="tel" placeholder="Phone number" autocomplete="tel"></label>' +
-        '<label>House number, street name<input id="fLine" type="text" placeholder="House number, street name, landmark"></label>' +
-        '<div class="row2"><label>City / Area<input id="fCity" type="text" placeholder="City or area"></label>' +
-        '<label>State<select id="fState"><option value="">Select state</option>' + opts + '</select></label></div>' +
-        '<label>Label (optional)<input id="fLabel" type="text" placeholder="Home, Office..."></label>' +
-        '<p class="ad-err" id="fErr"></p>' +
-        '<button type="button" class="ad-add" id="fSave">Save and use this address</button></div>';
+        '<div class="ad-head"><h3>Add new address</h3><button class="ad-x" type="button" aria-label="Close">×</button></div><div id="adFormHolder"></div>';
       sheet.querySelector(".ad-x").addEventListener("click", closeSheet);
       const bk = sheet.querySelector("#adBack");
       if (bk) bk.addEventListener("click", function () { drawList(sheet); });
-      const prefName = (chosen && chosen.name) || userMeta.full_name || "";
-      sheet.querySelector("#fName").value = prefName;
-      if (chosen && chosen.phone) sheet.querySelector("#fPhone").value = chosen.phone;
-      sheet.querySelector("#fSave").addEventListener("click", function () {
-        const v = id => sheet.querySelector(id).value.trim();
-        const a = { name: v("#fName"), phone: v("#fPhone"), line: v("#fLine"), city: v("#fCity"), state: v("#fState"), label: v("#fLabel") };
-        const err = sheet.querySelector("#fErr");
-        if (!a.name || !a.phone || !a.line || !a.city || !a.state) { err.textContent = "Please fill in every field except the label."; return; }
-        if (a.phone.replace(/\D/g, "").length < 10) { err.textContent = "Please enter a valid phone number."; return; }
-        a.id = String(Date.now());
-        a.label = a.label || (addrList.length ? "Address " + (addrList.length + 1) : "Home");
-        addrList.push(a);
-        saveList();
-        pickAddress(a);
-        closeSheet();
+      BodegsAddr.renderForm(sheet.querySelector("#adFormHolder"), {
+        name: (chosen && chosen.name) || userMeta.full_name || "",
+        phone: (chosen && chosen.phone) || "",
+        usedLabels: addrList.map(function (x) { return x.label; }),
+        submitText: "Save and use this address",
+        onSave: function (a) {
+          if (addrList.length >= BodegsAddr.MAX) return;
+          addrList.push(a);
+          saveList();
+          pickAddress(a);
+          closeSheet();
+        }
       });
     }
 
@@ -319,8 +310,7 @@
       userMeta = user.user_metadata || {};
       addrWho = String(user.email || "guest").toLowerCase();
 
-      addrList = readList("weraeAddresses:" + addrWho);
-      if (!addrList.length && Array.isArray(userMeta.bodegs_addresses)) addrList = userMeta.bodegs_addresses;
+      addrList = BodegsAddr.load(addrWho, userMeta);
 
       let last = null;
       try { last = JSON.parse(localStorage.getItem("weraeDelivery:" + addrWho) || "null"); } catch (e) {}
@@ -332,8 +322,12 @@
       });
 
       let start = null;
-      if (last && (last.address || last.line)) start = { id: last.id, name: last.name, phone: last.phone, line: last.address || last.line, city: last.city, state: last.state };
-      else if (addrList.length) start = addrList[0];
+      if (last && (last.address || last.line)) {
+        // Find the saved address this delivery came from (by id, else the first one with the same street).
+        const hit = addrList.find(function (a) { return last.id && a.id === last.id; }) ||
+                    addrList.find(function (a) { return (a.line || "") === (last.address || last.line) && (a.city || "") === (last.city || ""); });
+        start = { id: hit ? hit.id : null, name: last.name, phone: last.phone, line: last.address || last.line, city: last.city, state: last.state };
+      } else if (addrList.length) start = addrList[0];
       if (start) pickAddress(start); else { drawCard(); updatePayState(); }
     });
 

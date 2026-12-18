@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="cartkey.js?v=1"></script>
-  <script src="dark.js?v=3"></script>
-  <script src="press.js?v=1" defer></script>
   <script>
   // BODEGS login guard: uses the real Supabase session instead of the old fake login.
   (function () {
@@ -15,9 +12,7 @@
     if (!u || !u.email) {
       // Not signed in: remove any leftover old fake login, then go to the real login page.
       try { localStorage.removeItem("weraeUser"); } catch (e) {}
-      // Coming back from Google/Apple the sign-in is still in the address (#access_token...). Keep it so login.html can finish it.
-      var back = /access_token=|refresh_token=/.test(location.hash) ? location.hash : "";
-      location.replace("login.html?next=profile.html" + back);
+      location.replace("login.html?next=profile.html");
       return;
     }
 
@@ -54,8 +49,7 @@
       max-width: 720px;
       margin: 0 auto;
       min-height: 100vh;
-      padding-top: 16px;
-      padding-bottom: 0;
+      padding-bottom: 110px;
     }
 
     /* Header band */
@@ -74,7 +68,7 @@
     }
 
     .profile-body {
-      margin: 0 16px;
+      margin: -34px 16px 0;
     }
 
     /* Profile card */
@@ -372,62 +366,6 @@
       text-decoration: none;
     }
 
-    /* settings icon on the profile card */
-    .profile-card { position: relative; }
-    .profile-info { padding-right: 38px; }
-    .gear {
-      position: absolute; top: 12px; right: 12px; width: 38px; height: 38px; padding: 0;
-      border: 0; border-radius: 50%; background: rgba(23, 59, 50, 0.08); color: var(--deep-green);
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .gear svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-    .gear:active { transform: scale(.94); }
-
-    /* appearance card */
-    .ap-card { margin: 14px 0 0; padding: 14px 16px 16px; background: var(--cream-light); border: 1px solid rgba(23,59,50,.06); border-radius: 22px; font-family: Arial, sans-serif; }
-    .ap-card strong { display: block; font-size: 15px; color: var(--text); }
-    .ap-card small { display: block; margin: 2px 0 12px; font-size: 12.5px; color: var(--muted); }
-
-    /* settings page */
-    body.st-open { overflow: hidden; }
-    body.st-open nav.bottom-nav { display: none !important; }
-    .settings-page { position: fixed; inset: 0; z-index: 1500; overflow-y: auto; background: var(--cream); font-family: Arial, sans-serif; color: var(--text); }
-    .settings-page[hidden] { display: none; }
-    .st-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 14px; height: 58px; padding: 0 14px; background: var(--cream); }
-    .st-top h1 { font-family: Arial, sans-serif; font-size: 20px; font-weight: 700; color: var(--text); }
-    .st-back { width: 38px; height: 38px; padding: 0; border: 0; background: transparent; color: var(--text); display: flex; align-items: center; justify-content: center; }
-    .st-back svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .st-wrap { max-width: 720px; margin: 0 auto; padding: 4px 16px 40px; }
-    .st-group { margin-top: 14px; background: var(--cream-light); border: 1px solid rgba(23,59,50,.06); border-radius: 22px; overflow: hidden; }
-    .st-row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-bottom: 1px solid rgba(23,59,50,.08); background: transparent; color: var(--text); font: 15px Arial, sans-serif; text-align: left; cursor: pointer; }
-    .st-row:last-child { border-bottom: 0; }
-    .st-row:active { background: rgba(23,59,50,.05); }
-    .st-row svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .st-row.danger { color: #a3392f; }
-    .st-ap { padding: 14px 18px 16px; }
-    .st-ap strong { display: block; font-size: 15px; margin-bottom: 10px; font-weight: 400; }
-
-    /* confirmation pop-up */
-    .cf-back { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(18,30,26,.55); }
-    .cf-back[hidden] { display: none; }
-    .cf-box { width: 100%; max-width: 340px; padding: 22px 20px 16px; border-radius: 24px; background: var(--cream-light); font-family: Arial, sans-serif; text-align: center; animation: sheetUp .2s ease-out; }
-    .cf-box h3 { font-family: Arial, sans-serif; font-size: 18px; color: var(--text); }
-    .cf-box p { margin: 8px 0 18px; font-size: 14px; line-height: 1.5; color: var(--muted); }
-    .cf-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .cf-btns button { height: 46px; border: 0; border-radius: 14px; font: 700 15px Arial, sans-serif; cursor: pointer; }
-    .cf-no { background: rgba(23,59,50,.08); color: var(--text); }
-    .cf-yes { background: var(--deep-green); color: #fff; }
-    .cf-yes.danger { background: #a3392f; }
-
-    /* feedback */
-    .fb-stars { display: flex; gap: 8px; margin: 6px 0 14px; }
-    .fb-stars button { border: 0; background: transparent; font-size: 32px; line-height: 1; color: rgba(23,59,50,.25); padding: 0; cursor: pointer; }
-    .fb-stars button.on { color: #e0a526; }
-    .fb-text { box-sizing: border-box; width: 100%; min-height: 96px; padding: 12px; border: 1px solid rgba(23,59,50,.14); border-radius: 14px; background: var(--cream); color: var(--text); font: 14px Arial, sans-serif; resize: vertical; }
-    .fb-send { width: 100%; height: 48px; margin-top: 12px; border: 0; border-radius: 14px; background: var(--deep-green); color: #fff; font: 700 15px Arial, sans-serif; }
-    .doc h4 { margin: 16px 0 4px; font: 700 14px Arial, sans-serif; }
-    .doc p { margin: 0 0 6px; }
-    .doc .btn2 { width: 100%; height: 46px; margin-top: 14px; border: 0; border-radius: 14px; background: rgba(23,59,50,.08); color: var(--text); font: 700 14px Arial, sans-serif; }
     /* Bottom sheet */
     .sheet-backdrop {
       position: fixed;
@@ -438,9 +376,6 @@
       justify-content: center;
       background: rgba(18, 30, 26, 0.45);
     }
-
-    /* the floating bottom bar must not sit on top of pop-up sheets */
-    body:has(#sheet:not([hidden])) nav.bottom-nav, body:has(.cf-back:not([hidden])) nav.bottom-nav { display: none !important; }
 
     .sheet-backdrop[hidden] {
       display: none;
@@ -490,7 +425,7 @@
 
     .sheet-body {
       overflow-y: auto;
-      padding: 6px 20px calc(28px + env(safe-area-inset-bottom));
+      padding: 6px 20px 28px;
       font-size: 14px;
       color: var(--text);
       line-height: 1.55;
@@ -658,6 +593,10 @@
 
   <main class="profile-page">
 
+    <header class="profile-header">
+      <h1>My Profile</h1>
+    </header>
+
     <div class="profile-body">
 
       <!-- PROFILE CARD -->
@@ -673,10 +612,6 @@
           <input type="file" id="avatarInput" accept="image/*" hidden>
         </div>
 
-        <button class="gear" id="gearBtn" type="button" aria-label="Settings">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.6 7.6 0 0 0-2.6-1.5L14.4 3h-3.6l-.3 2.4a7.6 7.6 0 0 0-2.6 1.5l-2-.8-1.8 3.1 1.7 1.3a7.6 7.6 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.6 7.6 0 0 0 2.6 1.5l.3 2.4h3.6l.3-2.4a7.6 7.6 0 0 0 2.6-1.5l2 .8 1.8-3.1-1.7-1.3Z"/></svg>
-        </button>
-
         <div class="profile-info">
           <h2 id="profileName"></h2>
           <p class="email" id="profileEmail"></p>
@@ -686,17 +621,16 @@
 
       <!-- QUICK BUTTONS -->
       <div class="quick-row">
-        <a href="notifications.html" class="quick-btn">
-          <span class="quick-icon" style="position:relative">
+        <a href="orders.html" class="quick-btn">
+          <span class="quick-icon">
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15L6 16.5Z"></path>
-              <path d="M10 20.5a2 2 0 0 0 4 0"></path>
+              <path d="M6 3.5h12A1.5 1.5 0 0 1 19.5 5v14A1.5 1.5 0 0 1 18 20.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5Z"></path>
+              <path d="M8 8h8M8 12h8M8 16h5"></path>
             </svg>
-            <b id="notifBadge" hidden style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font:700 12px/20px system-ui,sans-serif;text-align:center;box-sizing:border-box;box-shadow:0 0 0 2px #fff"></b>
           </span>
           <span>
-            <strong>Notifications</strong>
-            <small id="ordersCount">Promos &amp; news</small>
+            <strong>My Orders</strong>
+            <small id="ordersCount"></small>
           </span>
         </a>
 
@@ -736,27 +670,6 @@
         <button class="sheet-close" id="sheetClose" type="button" aria-label="Close">&times;</button>
       </div>
       <div class="sheet-body" id="sheetBody"></div>
-    </div>
-  </div>
-
-  <!-- SETTINGS PAGE -->
-  <div class="settings-page" id="settingsPage" hidden>
-    <div class="st-top">
-      <button class="st-back" id="stBack" type="button" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
-      <h1>Settings</h1>
-    </div>
-    <div class="st-wrap" id="stWrap"></div>
-  </div>
-
-  <!-- CONFIRM POP-UP -->
-  <div class="cf-back" id="cfBack" hidden>
-    <div class="cf-box" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle">
-      <h3 id="cfTitle"></h3>
-      <p id="cfText"></p>
-      <div class="cf-btns">
-        <button type="button" class="cf-no" id="cfNo">Cancel</button>
-        <button type="button" class="cf-yes" id="cfYes">Confirm</button>
-      </div>
     </div>
   </div>
 
@@ -808,6 +721,7 @@
   </nav>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
+  <script src="addrform.js?v=1"></script>
     <script>
     (function () {
 
@@ -820,18 +734,22 @@
          ============================================== */
       const SUPPORT = {
         phone: "",
-        whatsapp: "2348107771903",
-        email: "bodegs.ng@gmail.com",
+        whatsapp: "",
+        email: "",
         instagram: "",
-        facebook: "",
-        tiktok: "https://www.tiktok.com/@bodegs8"
+        facebook: ""
       };
 
       const KEY_USER = "weraeUser";
-      /* Photo and addresses are kept per account, so two accounts on one phone no longer share them. */
-      const WHO = String(((function () { try { return JSON.parse(localStorage.getItem("weraeUser") || "null"); } catch (e) { return null; } })() || {}).email || "guest").toLowerCase();
-      const KEY_ADDRESSES = "weraeAddresses:" + WHO;
-      const KEY_AVATAR = "weraeAvatar:" + WHO;
+      const KEY_ADDRESSES = "weraeAddresses"; // old shared key, only cleared on delete
+      function sessionMeta() {
+        try {
+          const ss = JSON.parse(localStorage.getItem("sb-cdwstvsesiyvfcadyqzs-auth-token") || "null");
+          return (ss && ss.user && ss.user.user_metadata) || {};
+        } catch (e) { return {}; }
+      }
+      function myAddresses() { return BodegsAddr.load(BodegsAddr.who(user), sessionMeta()); }
+      const KEY_AVATAR = "weraeAvatar";
 
       function read(key, fallback) {
         try {
@@ -863,21 +781,9 @@
       let user = read(KEY_USER, null);
 
       if (!user || user.loggedIn !== true) {
-        window.location.replace("login.html?next=profile.html");
+        window.location.replace("auth.html");
         return;
       }
-
-      /* one-time: the old shared copies go to the first account that opens Profile, then are removed */
-      try {
-        ["Addresses", "Avatar"].forEach(function (name) {
-          const oldValue = localStorage.getItem("wera" + "e" + name);
-          const newKey = "wera" + "e" + name + ":" + WHO;
-          if (oldValue !== null) {
-            if (localStorage.getItem(newKey) === null) localStorage.setItem(newKey, oldValue);
-            localStorage.removeItem("wera" + "e" + name);
-          }
-        });
-      } catch (error) {}
 
       /* ---------- small helpers ---------- */
 
@@ -893,7 +799,6 @@
         phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1Z"/>',
         chat: '<path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z"/>',
         mail: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="m5 8 7 5 7-5"/>',
-        moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/>',
         chevron: '<path d="m9 6 6 6-6 6"/>'
       };
 
@@ -978,31 +883,14 @@
         ).toUpperCase();
       }
 
-      /* The signed-in details are already stored on this phone, so the saved photo can show at once. */
-      const KEY_AVATAR_URL = "weraeAvatarUrl:" + WHO;
-      let remoteAvatar = null;
-      let preferLocal = false;
-      try {
-        const stored = JSON.parse(localStorage.getItem("sb-cdwstvsesiyvfcadyqzs-auth-token") || "null");
-        const m = stored && stored.user && stored.user.user_metadata;
-        const uid = stored && stored.user && stored.user.id;
-        /* Google sign-in rewrites "avatar_url" every time, so the photo is kept under its own name, and the file's fixed address is the backup. */
-        remoteAvatar = (m && m.bodegs_photo) || read(KEY_AVATAR_URL, null) ||
-          (uid ? "https://cdwstvsesiyvfcadyqzs.supabase.co/storage/v1/object/public/avatars/" + uid + "/avatar.jpg" : null);
-      } catch (error) { remoteAvatar = read(KEY_AVATAR_URL, null); }
-
       function renderProfile() {
         const avatar = document.getElementById("avatar");
-        const photo = preferLocal ? read(KEY_AVATAR, null) : (remoteAvatar || read(KEY_AVATAR, null));
+        const photo = read(KEY_AVATAR, null);
 
         avatar.innerHTML = "";
 
         if (photo) {
           const image = el("img", { src: photo, alt: "Your profile photo" });
-          image.addEventListener("error", function () {
-            const back = read(KEY_AVATAR, null);
-            if (back && image.src !== back) { image.src = back; } else { avatar.textContent = initials(user.name); }
-          });
           avatar.appendChild(image);
         } else {
           avatar.textContent = initials(user.name);
@@ -1019,63 +907,14 @@
         document.getElementById("profilePill").textContent =
           "BODEGS member";
 
-        const cartTotal = cart.reduce(function (t, i) { return t + Number((i && i.quantity) || 1); }, 0);
+        document.getElementById("ordersCount").textContent =
+          orders.length === 1 ? "1 order" : orders.length + " orders";
+
         document.getElementById("cartCount").textContent =
-          cartTotal === 1 ? "1 item" : cartTotal + " items";
-
-        refreshNotifBadge();
+          cart.length === 1 ? "1 item" : cart.length + " items";
       }
 
-      /* Red number on Notifications = announcements you have not opened yet. Opening the page clears it; a new one brings it back. */
-      async function refreshNotifBadge() {
-        try {
-          const badge = document.getElementById("notifBadge");
-          if (!badge) return;
-          let seen = 0, cleared = 0;
-          try { seen = Number(localStorage.getItem("bodegsNotifSeenAt") || 0); cleared = Number(localStorage.getItem("bodegsNotifClearedAt") || 0); } catch (e) {}
-          const since = Math.max(seen, cleared);
-          const res = await sb.from("announcements").select("created_at").eq("active", true).order("created_at", { ascending: false }).limit(30);
-          if (res.error || !res.data) return;
-          const n = res.data.filter(function (r) { return new Date(r.created_at).getTime() > since; }).length;
-          badge.textContent = n > 99 ? "99+" : String(n);
-          badge.hidden = n === 0;
-        } catch (error) { /* keep what is shown */ }
-      }
-      window.addEventListener("pageshow", refreshNotifBadge);
-
-      /* Profile photo: resized to a small square, shown at once, and saved to your account so it follows you */
-
-      async function uploadAvatar(blob) {
-        try {
-          const got = await sb.auth.getUser();
-          const id = got && got.data && got.data.user && got.data.user.id;
-          if (!id || !blob) throw new Error("no account");
-          const path = id + "/avatar.jpg";
-          const up = await sb.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg", cacheControl: "3600" });
-          if (up.error) throw up.error;
-          const url = sb.storage.from("avatars").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
-          const meta = await sb.auth.updateUser({ data: { bodegs_photo: url } });
-          if (meta.error) throw meta.error;
-          remoteAvatar = url;
-          write(KEY_AVATAR_URL, url);
-          preferLocal = false;
-          toast("Profile photo updated");
-        } catch (error) {
-          toast("Photo saved on this phone only" + (error && error.message ? " (" + error.message + ")" : ""));
-        }
-      }
-
-      (async function loadRemoteAvatar() {
-        try {
-          const got = await sb.auth.getUser();
-          const meta = got && got.data && got.data.user && got.data.user.user_metadata;
-          if (meta && meta.bodegs_photo && !preferLocal) {
-            remoteAvatar = meta.bodegs_photo;
-            write(KEY_AVATAR_URL, meta.bodegs_photo);
-            renderProfile();
-          }
-        } catch (error) {}
-      })();
+      /* Profile photo: resized to a small square before saving */
 
       const avatarInput = document.getElementById("avatarInput");
 
@@ -1104,13 +943,12 @@
 
             canvas.getContext("2d").drawImage(image, sx, sy, side, side, 0, 0, size, size);
 
-            if (!write(KEY_AVATAR, canvas.toDataURL("image/jpeg", 0.82))) {
+            if (write(KEY_AVATAR, canvas.toDataURL("image/jpeg", 0.82))) {
+              renderProfile();
+              toast("Profile photo updated");
+            } else {
               toast("Could not save the photo on this device");
-              return;
             }
-            preferLocal = true;
-            renderProfile();
-            canvas.toBlob(function (blob) { uploadAvatar(blob); }, "image/jpeg", 0.82);
           };
 
           image.src = reader.result;
@@ -1164,8 +1002,8 @@
 
           function draw() {
             body.innerHTML = "";
-
-            const addresses = read(KEY_ADDRESSES, []);
+            const email = BodegsAddr.who(user);
+            const addresses = myAddresses();
 
             if (!addresses.length) {
               body.appendChild(el("p", { class: "empty-note", text: "You have not added a delivery address yet." }));
@@ -1175,55 +1013,49 @@
               const removeBtn = el("button", { class: "link-btn", type: "button", text: "Remove" });
 
               removeBtn.addEventListener("click", function () {
-                write(
-                  KEY_ADDRESSES,
-                  read(KEY_ADDRESSES, []).filter(function (item) {
+                BodegsAddr.confirmRemove(address, function () {
+                  BodegsAddr.save(email, myAddresses().filter(function (item) {
                     return item.id !== address.id;
-                  })
-                );
-                draw();
+                  }));
+                  draw();
+                  toast("Address removed");
+                });
               });
+
+              const place = [address.line, address.city, address.state].filter(Boolean).join(", ");
+              const who = [address.name, address.phone].filter(Boolean).join(" · ");
+              const info = [el("strong", { text: address.label || "Address" })];
+              if (who) info.push(el("small", { text: who }));
+              info.push(el("small", { text: place }));
 
               body.appendChild(
                 el("div", { class: "list-item" }, [
-                  el("div", { class: "grow" }, [
-                    el("strong", { text: address.label }),
-                    el("small", { text: address.line + ", " + address.city })
-                  ]),
+                  el("div", { class: "grow" }, info),
                   removeBtn
                 ])
               );
             });
 
+            if (addresses.length >= BodegsAddr.MAX) {
+              body.appendChild(el("p", { class: "empty-note", text: BodegsAddr.limitText }));
+              return;
+            }
+
             body.appendChild(el("p", { class: "sheet-subtitle", text: "Add a new address" }));
-
-            const label = field("Label (for example Home or Work)", "text", "", false);
-            const line = field("Street address", "text", "", false);
-            const city = field("City", "text", "", false);
-            const add = el("button", { class: "primary-btn", type: "button", text: "Save address" });
-
-            add.addEventListener("click", function () {
-              if (!line.input.value.trim() || !city.input.value.trim()) {
-                toast("Please enter the street and city");
-                return;
+            const holder = el("div", {});
+            body.appendChild(holder);
+            BodegsAddr.renderForm(holder, {
+              name: user.name || "",
+              phone: user.phone || "",
+              usedLabels: addresses.map(function (a) { return a.label; }),
+              onSave: function (a) {
+                const list = myAddresses();
+                if (list.length >= BodegsAddr.MAX) { toast(BodegsAddr.limitText); return; }
+                list.push(a);
+                BodegsAddr.save(email, list);
+                draw();
+                toast("Address saved");
               }
-
-              const list = read(KEY_ADDRESSES, []);
-
-              list.push({
-                id: String(Date.now()),
-                label: label.input.value.trim() || "Address",
-                line: line.input.value.trim(),
-                city: city.input.value.trim()
-              });
-
-              write(KEY_ADDRESSES, list);
-              draw();
-              toast("Address saved");
-            });
-
-            [label.node, line.node, city.node, add].forEach(function (node) {
-              body.appendChild(node);
             });
           }
 
@@ -1233,7 +1065,7 @@
 
       function verificationSheet() {
         openSheet("Verification status", function (body) {
-          const hasAddress = read(KEY_ADDRESSES, []).length > 0;
+          const hasAddress = myAddresses().length > 0;
 
           const steps = [
             { done: !!user.email, title: "Email address", note: user.email ? user.email : "Not added" },
@@ -1297,279 +1129,38 @@
         });
       }
 
-      /* Log out of the real BODEGS account (Supabase), clear this device's copy, then go to Home. */
-      async function endSession() {
-        try { if (typeof sb !== "undefined") { await sb.auth.signOut(); } } catch (error) {}
-        try { sessionStorage.removeItem("bodegsSellerAuth"); } catch (error) {}
+      function signOut() {
+        user.loggedIn = false;
+        write(KEY_USER, user);
+        window.location.href = "auth.html";
       }
 
-      async function signOut() {
-        await endSession();
-        remove(KEY_USER);
-        window.location.href = "index.html";
-      }
-
-      async function deleteProfile() {
+      function deleteProfile() {
         const sure = window.confirm(
           "Delete your profile? This removes your account details, saved addresses and photo from this device."
         );
 
         if (!sure) return;
 
-        await endSession();
         remove(KEY_USER);
         remove(KEY_ADDRESSES);
+        remove("weraeAddresses:" + BodegsAddr.who(user));
         remove(KEY_AVATAR);
-        remove(KEY_AVATAR_URL);
         remove("weraeRememberedEmail");
         window.location.href = "index.html";
                                    }
-      
-      /* ---------- confirmation pop-up ---------- */
-      function confirmBox(title, text, yesLabel, danger) {
-        return new Promise(function (resolve) {
-          const back = document.getElementById("cfBack");
-          const yes = document.getElementById("cfYes");
-          const no = document.getElementById("cfNo");
-          document.getElementById("cfTitle").textContent = title;
-          document.getElementById("cfText").textContent = text;
-          yes.textContent = yesLabel;
-          yes.className = "cf-yes" + (danger ? " danger" : "");
-          back.hidden = false;
-          function done(v) {
-            back.hidden = true;
-            yes.onclick = null; no.onclick = null; back.onclick = null;
-            resolve(v);
-          }
-          yes.onclick = function () { done(true); };
-          no.onclick = function () { done(false); };
-          back.onclick = function (e) { if (e.target === back) done(false); };
-        });
-      }
-
-      async function confirmedSignOut() {
-        const ok = await confirmBox("Log out?", "You will need to sign in again to see your orders and cart.", "Log out", false);
-        if (!ok) return;
-        await endSession();
-        window.location.href = "index.html";
-      }
-
-      async function confirmedDelete() {
-        const ok = await confirmBox(
-          "Delete your account?",
-          "Your account will be deleted in 30 days. Sign in again before then to cancel. Some order and payment records are kept for legal reasons.",
-          "Delete account", true
-        );
-        if (!ok) return;
-        try {
-          const res = await sb.rpc("request_account_deletion");
-          if (res.error) throw res.error;
-        } catch (error) {
-          toast("Could not delete the account right now. Please try again.");
-          return;
-        }
-        try {
-          const got = await sb.auth.getUser();
-          if (got && got.data && got.data.user) await sb.storage.from("avatars").remove([got.data.user.id + "/avatar.jpg"]);
-        } catch (error) {}
-        await endSession();
-        remove(KEY_USER);
-        remove(KEY_ADDRESSES);
-        remove(KEY_AVATAR);
-        remove(KEY_AVATAR_URL);
-        remove("weraeRememberedEmail");
-        window.location.href = "index.html";
-      }
-
-      /* ---------- settings page ---------- */
-      const settingsPage = document.getElementById("settingsPage");
-
-      function docSheet(title, parts) {
-        openSheet(title, function (body) {
-          const box = el("div", { class: "doc" });
-          parts.forEach(function (p) {
-            box.appendChild(el(p[0], { text: p[1] }));
-          });
-          body.appendChild(box);
-        });
-      }
-
-      function termsSheet() {
-        location.href = "terms.html";
-      }
-
-      function privacySheet() {
-        location.href = "privacy.html";
-      }
-
-      function inviteSheet() {
-        openSheet("Invite friends", function (body) {
-          const box = el("div", { class: "doc" });
-          box.appendChild(el("p", { text: "Share your link. When a friend signs up with it, they are counted here." }));
-          const codeBox = el("div", { text: "…" });
-          codeBox.style.cssText = "margin:14px 0 6px;padding:14px;border:1px solid rgba(128,128,128,.4);border-radius:14px;text-align:center;font:700 26px/1 Arial,sans-serif;letter-spacing:.18em;";
-          const countP = el("p", { text: "" });
-          countP.style.cssText = "text-align:center;margin:6px 0 14px;font-weight:700;";
-          const share = el("button", { class: "btn2", type: "button", text: "Share link" });
-          const copy = el("button", { class: "btn2", type: "button", text: "Copy link" });
-          copy.style.marginTop = "10px";
-          box.appendChild(codeBox); box.appendChild(countP); box.appendChild(share); box.appendChild(copy);
-          body.appendChild(box);
-          let link = "";
-          function msg() { return "Join me on BODEGS, where verified sellers meet shoppers in Nigeria. " + link; }
-          share.addEventListener("click", function () {
-            if (!link) return;
-            if (navigator.share) { navigator.share({ title: "BODEGS", text: "Join me on BODEGS.", url: link }).catch(function () {}); }
-            else { copyText(msg()); }
-          });
-          copy.addEventListener("click", function () { if (link) copyText(link); });
-          function copyText(t) {
-            const done = function () { toast("Link copied"); };
-            if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(done, done); } else { done(); }
-          }
-          Promise.all([sb.rpc("my_referral_code"), sb.rpc("my_referral_count")]).then(function (r) {
-            const code = r[0] && r[0].data;
-            if (!code) { codeBox.textContent = "Not available"; countP.textContent = "Please try again later."; return; }
-            link = "https://bodegs.ng/?ref=" + code;
-            codeBox.textContent = code;
-            const n = Number(r[1] && r[1].data) || 0;
-            countP.textContent = n === 1 ? "1 friend joined" : n + " friends joined";
-          }).catch(function () { codeBox.textContent = "Not available"; countP.textContent = "Please try again later."; });
-        });
-      }
-
-      function aboutSheet() {
-        docSheet("About BODEGS", [
-          ["h4", "BODEGS"], ["p", "Style it your way."],
-          ["p", "BODEGS brings verified fashion sellers and shoppers together in one place in Nigeria, with payment and delivery handled through BODEGS."]
-        ]);
-      }
-
-      function cookiesSheet() {
-        openSheet("Manage Cookies", function (body) {
-          const box = el("div", { class: "doc" });
-          box.appendChild(el("p", { text: "BODEGS only uses essential storage on this phone: it keeps you signed in and remembers your cart, addresses and appearance. There are no advertising cookies." }));
-          const clear = el("button", { class: "btn2", type: "button", text: "Clear recently viewed" });
-          clear.addEventListener("click", function () {
-            remove("weraeRecentlyViewed");
-            toast("Recently viewed cleared");
-          });
-          box.appendChild(clear);
-          body.appendChild(box);
-        });
-      }
-
-      function feedbackSheet() {
-        openSheet("Rating & Feedback", function (body) {
-          let stars = 0;
-          body.appendChild(el("p", { text: "How is your BODEGS experience?" }));
-          const row = el("div", { class: "fb-stars" });
-          const btns = [1, 2, 3, 4, 5].map(function (n) {
-            const b = el("button", { type: "button", text: "★" });
-            b.setAttribute("aria-label", n + " star" + (n > 1 ? "s" : ""));
-            b.addEventListener("click", function () {
-              stars = n;
-              btns.forEach(function (x, i) { x.className = i < n ? "on" : ""; });
-            });
-            row.appendChild(b);
-            return b;
-          });
-          body.appendChild(row);
-          const text = el("textarea", { class: "fb-text", placeholder: "Tell us what we can do better (optional)" });
-          body.appendChild(text);
-          const send = el("button", { class: "fb-send", type: "button", text: "Send feedback" });
-          send.addEventListener("click", function () {
-            if (!stars && !text.value.trim()) { toast("Add a rating or a message first"); return; }
-            const msg = "BODEGS feedback\nRating: " + (stars || "-") + "/5\n" + text.value.trim();
-            const list = read("bodegsFeedback", []);
-            list.push({ stars: stars, text: text.value.trim(), at: Date.now() });
-            write("bodegsFeedback", list);
-            if (SUPPORT.whatsapp) { window.open("https://wa.me/" + SUPPORT.whatsapp.replace(/\D/g, "") + "?text=" + encodeURIComponent(msg), "_blank"); }
-            else if (SUPPORT.email) { window.location.href = "mailto:" + SUPPORT.email + "?subject=" + encodeURIComponent("BODEGS feedback") + "&body=" + encodeURIComponent(msg); }
-            closeSheet();
-            toast("Thank you for your feedback");
-          });
-          body.appendChild(send);
-        });
-      }
-
-      /* Settings is its own "page" in the browser history, so the phone's Back button closes it
-         (instead of leaving Profile) and a reload keeps you inside Settings. */
-      function showSettings() {
-        settingsPage.hidden = false;
-        document.body.classList.add("st-open");
-        settingsPage.scrollTop = 0;
-      }
-      function hideSettings() {
-        settingsPage.hidden = true;
-        document.body.classList.remove("st-open");
-      }
-      function openSettings() {
-        if (location.hash !== "#settings") {
-          try { history.pushState({ settings: 1 }, "", "#settings"); } catch (error) {}
-        }
-        showSettings();
-      }
-      function closeSettings() {
-        if (location.hash === "#settings") { history.back(); }
-        else { hideSettings(); }
-      }
-      window.addEventListener("popstate", function () {
-        if (location.hash === "#settings") showSettings();
-        else hideSettings();
-      });
-
-      (function buildSettings() {
-        const wrap = document.getElementById("stWrap");
-        const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-
-        const ap = el("div", { class: "st-group st-ap" });
-        ap.appendChild(el("strong", { text: "Appearance" }));
-        if (window.BODEGSTheme && window.BODEGSTheme.toggle) ap.appendChild(window.BODEGSTheme.toggle());
-        wrap.appendChild(ap);
-
-        function group(rows) {
-          const g = el("div", { class: "st-group" });
-          rows.forEach(function (r) {
-            const b = el("button", { class: "st-row" + (r[2] ? " danger" : ""), type: "button" });
-            b.innerHTML = "<span></span>" + chev;
-            b.querySelector("span").textContent = r[0];
-            b.addEventListener("click", r[1]);
-            g.appendChild(b);
-          });
-          wrap.appendChild(g);
-        }
-
-        group([["Invite friends", inviteSheet]]);
-        group([
-          ["Terms & Conditions", termsSheet],
-          ["Privacy & Cookie Policy", privacySheet],
-          ["Rating & Feedback", feedbackSheet],
-          ["About BODEGS", aboutSheet],
-          ["Manage Cookies", cookiesSheet]
-        ]);
-        group([["Delete account", confirmedDelete]]);
-        group([["Log out", confirmedSignOut, true]]);
-      })();
-
-      document.getElementById("gearBtn").addEventListener("click", openSettings);
-      if (location.hash === "#settings") showSettings();
-      if (location.hash === "#terms") location.replace("terms.html");
-      if (location.hash === "#privacy") location.replace("privacy.html");
-      document.getElementById("stBack").addEventListener("click", closeSettings);
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && sheet.hidden && !settingsPage.hidden) closeSettings();
-      });
-
-      /* ---------- menu ---------- */
+            /* ---------- menu ---------- */
 
       const MENU = [
         { icon: "shield", title: "Open a Boutique on BODEGS", sub: "Apply to sell on BODEGS", href: "boutique.html" },
         { icon: "user", title: "Edit Profile", action: editProfileSheet },
         { icon: "pin", title: "Delivery Address List", sub: "Manage delivery addresses", action: addressesSheet },
         { icon: "shield", title: "Verification status", sub: "Check your account details", action: verificationSheet },
+        { icon: "orders", title: "Order History", sub: "See and track your orders", href: "orders.html" },
         { icon: "help", title: "FAQs", sub: "Read answers to frequently asked questions", action: faqSheet },
-        { icon: "play", title: "How BODEGS works", sub: "A quick guide to buying on BODEGS", action: howItWorksSheet }
+        { icon: "play", title: "How BODEGS works", sub: "A quick guide to buying on BODEGS", action: howItWorksSheet },
+        { icon: "trash", title: "Delete profile", danger: true, action: deleteProfile },
+        { icon: "out", title: "Sign Out", action: signOut }
       ];
 
       const menu = document.getElementById("menu");
@@ -1619,7 +1210,7 @@
         if (SUPPORT.whatsapp) supportLink("chat", "Chat on WhatsApp", "https://wa.me/" + SUPPORT.whatsapp.replace(/\D/g, ""));
         if (SUPPORT.email) supportLink("mail", "Email us", "mailto:" + SUPPORT.email);
 
-        [["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"]].forEach(function (pair) {
+        [["instagram", "Instagram"], ["facebook", "Facebook"]].forEach(function (pair) {
           if (SUPPORT[pair[0]]) {
             social.appendChild(
               el("a", { href: SUPPORT[pair[0]], target: "_blank", rel: "noopener", text: pair[1] })
@@ -1637,11 +1228,9 @@
       })();
 
       renderProfile();
-      try { window.scrollTo(0, 0); } catch (error) {}
 
     })();
   </script>
 
-  <script src="nav.js?v=9"></script>
 </body>
 </html>
