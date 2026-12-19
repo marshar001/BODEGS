@@ -48,6 +48,31 @@
     .ps-view, .ps-more { display:block; width:100%; border-radius:999px; padding:14px; font:inherit; font-size:15.5px; font-weight:700; cursor:pointer; box-sizing:border-box; }
     .ps-view { background:#173b32; color:#fff; border:0; margin-bottom:10px; }
     .ps-more { background:transparent; color:#173b32; border:1.5px solid rgba(23,59,50,.35); }
+    /* Payment success animation: card rises, circle pops, ring ripples, the tick draws itself */
+    .ps-backdrop:not([hidden]) { animation: psFade .25s ease-out both; }
+    .ps-backdrop:not([hidden]) .ps-card { animation: psRise .5s cubic-bezier(.2,.9,.25,1.1) both; }
+    .ps-icon { position:relative; }
+    .ps-backdrop:not([hidden]) .ps-icon { animation: psPop .55s cubic-bezier(.2,1.4,.4,1) .15s both; }
+    .ps-icon::before, .ps-icon::after { content:""; position:absolute; inset:0; border-radius:50%; border:2px solid currentColor; opacity:0; pointer-events:none; }
+    .ps-backdrop:not([hidden]) .ps-icon::before { animation: psRing 1s ease-out .45s both; }
+    .ps-backdrop:not([hidden]) .ps-icon::after { animation: psRing 1s ease-out .7s both; }
+    .ps-icon svg path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    .ps-backdrop:not([hidden]) .ps-icon svg path { animation: psTick .45s ease-out .5s forwards; }
+    .ps-backdrop:not([hidden]) .ps-card h3 { animation: psUp .45s ease-out .75s both; }
+    .ps-backdrop:not([hidden]) .ps-card p { animation: psUp .45s ease-out .85s both; }
+    .ps-backdrop:not([hidden]) .ps-card .ps-total { animation: psUp .45s ease-out .95s both; }
+    .ps-backdrop:not([hidden]) .ps-view { animation: psUp .45s ease-out 1.05s both; }
+    .ps-backdrop:not([hidden]) .ps-more { animation: psUp .45s ease-out 1.12s both; }
+    @keyframes psFade { from { opacity:0; } to { opacity:1; } }
+    @keyframes psRise { from { opacity:0; transform: translateY(34px) scale(.94); } to { opacity:1; transform:none; } }
+    @keyframes psPop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+    @keyframes psRing { 0% { opacity:.55; transform: scale(1); } 100% { opacity:0; transform: scale(1.9); } }
+    @keyframes psTick { to { stroke-dashoffset: 0; } }
+    @keyframes psUp { from { opacity:0; transform: translateY(10px); } to { opacity:1; transform:none; } }
+    @media (prefers-reduced-motion: reduce) {
+      .ps-backdrop *, .ps-backdrop { animation: none !important; }
+      .ps-icon svg path { stroke-dashoffset: 0; }
+    }
     [data-theme="dark"] .ps-card { background:#1d1d1d; color:#f0f0f0; }
     [data-theme="dark"] .ps-card p { color:#a8b3ad; }
     [data-theme="dark"] .ps-icon { background:#24473c; color:#bfe6d4; }
@@ -151,7 +176,7 @@
 
     <div class="ps-backdrop" id="psBackdrop" hidden>
       <div class="ps-card" role="dialog" aria-modal="true" aria-labelledby="psTitle">
-        <div class="ps-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div class="ps-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <h3 id="psTitle">Payment successful</h3>
         <p id="psText"></p>
         <div class="ps-total" id="psTotal"></div>
@@ -470,6 +495,7 @@
       }
       document.getElementById("psTotal").textContent = naira;
       document.getElementById("psBackdrop").hidden = false;
+      try { if (state === "paid" && navigator.vibrate) navigator.vibrate([40, 60, 40]); } catch (e) {}
       document.getElementById("psView").onclick = function () { window.location.href = "orders.html"; };
       document.getElementById("psMore").onclick = function () { window.location.href = "index.html"; };
     }
