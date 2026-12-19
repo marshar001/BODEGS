@@ -91,8 +91,25 @@
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
     .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-    .photo, .addtile { position: relative; aspect-ratio: 3 / 4; border-radius: 12px; overflow: hidden; background: #e2e7ee; }
+    .photo, .addtile { position: relative; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: #e2e7ee; }
     .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo .adjbtn { position: absolute; top: 5px; left: 5px; height: 28px; padding: 0 10px; border-radius: 14px; border: 0; background: rgba(255,255,255,.92); color: var(--green); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .adj-ov { position: fixed; inset: 0; z-index: 3000; background: #111; color: #fff; display: flex; flex-direction: column; align-items: center; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
+    .adj-ov[hidden] { display: none; }
+    .adj-top { width: 100%; max-width: 520px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+    .adj-top button { background: none; border: 0; color: #fff; font: inherit; font-size: 15px; cursor: pointer; padding: 8px 4px; }
+    .adj-top button.go { color: #8fd3ff; }
+    .adj-tip { margin: 6px 0 12px; font-size: 13px; color: #c7ced6; text-align: center; }
+    .adj-stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+    .adj-frame { position: relative; overflow: hidden; background: #fff; border-radius: 14px; touch-action: none; cursor: grab; box-shadow: 0 0 0 2px rgba(255,255,255,.35); }
+    .adj-frame img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; -webkit-user-drag: none; transform-origin: 0 0; pointer-events: none; }
+    .adj-frame::before, .adj-frame::after { content: ""; position: absolute; background: rgba(0,0,0,.18); pointer-events: none; z-index: 2; }
+    .adj-frame::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+    .adj-frame::after { top: 50%; left: 0; right: 0; height: 1px; }
+    .adj-ctl { width: 100%; max-width: 420px; margin-top: 14px; }
+    .adj-ctl input[type=range] { width: 100%; }
+    .adj-btns { display: flex; gap: 8px; margin-top: 10px; }
+    .adj-btns button { flex: 1; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.35); background: transparent; color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; padding: 10px 4px; cursor: pointer; }
     .photo .x { position: absolute; top: 5px; right: 5px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 16px; line-height: 1; cursor: pointer; }
     .photo .tag { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px 4px; font-size: 11px; font-weight: 700; text-align: center; background: rgba(38,59,80,.88); color: #fff; }
     .photo button.tag { border: 0; font-family: inherit; cursor: pointer; background: rgba(255,255,255,.9); color: var(--green); }
@@ -244,6 +261,15 @@
   </style>
 </head>
 <body>
+<div class="adj-ov" id="adjOv" hidden>
+  <div class="adj-top"><button type="button" id="adjCancel">Cancel</button><span>Adjust photo</span><button type="button" class="go" id="adjDone">Done</button></div>
+  <p class="adj-tip">Drag to move. Pinch or use the slider to zoom.</p>
+  <div class="adj-stage"><div class="adj-frame" id="adjFrame"><img id="adjImg" alt=""></div></div>
+  <div class="adj-ctl">
+    <input type="range" id="adjZoom" min="0" max="100" value="0" aria-label="Zoom">
+    <div class="adj-btns"><button type="button" id="adjFill">Fill card</button><button type="button" id="adjFit">Show whole photo</button><button type="button" id="adjReset">Reset</button></div>
+  </div>
+</div>
 
 <header class="topbar">
   <div class="tb-in">
@@ -313,7 +339,7 @@
       <div class="panel" id="bankPanel"></div>
       <div class="seg" id="paySeg"></div>
       <div id="payList"></div>
-      <p class="foot">Paid every Monday for items buyers have received. You get 90% of each sale; amounts shown are after the BODEGS commission. Payouts go to the bank account below.</p>
+      <p class="foot" id="payFoot">Paid every Monday for items buyers have received. You get 85% of each sale; amounts shown are after the BODEGS commission. Payouts go to the bank account below.</p>
     </div>
 
     <nav class="snav dk-skip" id="snav" aria-label="Seller navigation">
@@ -336,7 +362,7 @@
         <span class="lbl">Photos</span>
         <div class="photos" id="photoGrid"></div>
         <input id="photoInput" class="vh" type="file" accept="image/*" multiple>
-        <p class="help">Up to 5 photos. The first one is the cover. Clear, bright photos sell faster.</p>
+        <p class="help">Up to 5 photos. The first one is the cover. Clear, bright photos sell faster. Tap <b>Adjust</b> on a photo to move or zoom it so it sits in the middle of the card.</p>
       </div>
 
       <div class="field">
@@ -652,7 +678,7 @@
   }
 
   /* money: BODEGS pays sellers weekly for items the buyer confirmed as received, minus commission */
-  let commissionPct = 10;
+  let commissionPct = 15;
   let payouts = [];
   let returnCosts = [];
   const rnd = (n) => Math.round(n);
@@ -673,6 +699,7 @@
 
   async function loadMoney() {
     try { const r = await sb.rpc("get_commission"); if (r && !r.error && r.data != null) commissionPct = Number(r.data); } catch (e) {}
+    try { $("payFoot").textContent = "Paid every Monday for items buyers have received. You get " + (100 - commissionPct) + "% of each sale; amounts shown are after the BODEGS commission. Payouts go to the bank account below."; } catch (e) {}
     try {
       let r = await sb.from("seller_payouts").select("id, amount, gross, commission, charges_deducted, status, failure, created_at").order("created_at", { ascending: false });
       if (r && r.error) r = await sb.from("seller_payouts").select("id, amount, gross, commission, status, failure, created_at").order("created_at", { ascending: false });
@@ -1086,7 +1113,7 @@
     ["h", "4. Logistics"],
     ["p", "Sellers do not deliver to buyers. Send every paid order to the BODEGS central hub, where the product is reviewed and inspected and delivery is arranged. For the buyer's privacy, sellers never see the buyer's address and only see part of their phone number, and must not contact buyers directly, take payment outside BODEGS, or try to sell to them off the app."],
     ["h", "5. Commission and payouts"],
-    ["p", "BODEGS keeps a commission on each sale (currently 10% of the item price). The rest is paid to the bank account saved in your Payments tab every Monday, for items the buyer has confirmed received, or that are treated as received 7 days after shipping. The account name must match your business or your own name. Payouts may be delayed or held while a complaint, fraud check or legal request is being handled."],
+    ["p", "BODEGS keeps a commission on each sale (currently 15% of the item price). The rest is paid to the bank account saved in your Payments tab every Monday, for items the buyer has confirmed received, or that are treated as received 7 days after shipping. The account name must match your business or your own name. Payouts may be delayed or held while a complaint, fraud check or legal request is being handled."],
     ["h", "6. Cancellations, returns and refunds"],
     ["p", "If a buyer cancels a paid order before delivery, no payout is made for it. If an item is not as described, is damaged or is the wrong item, BODEGS may refund the buyer and deduct that amount from your payouts. Repeated problems can lead to suspension."],
     ["h", "7. What you must not do"],
@@ -1414,6 +1441,116 @@
     window.scrollTo(0, 0);
   }
 
+  // ---- Photo adjuster: move and zoom a photo inside a 4:5 card frame, then save the framed picture.
+  const FRAME_RATIO = 5 / 4;            // height / width of the card picture
+  const OUT_W = 960, OUT_H = 1200;
+  const adj = { ph: null, url: null, iw: 0, ih: 0, fw: 0, fh: 0, z: 1, zMin: 1, cx: 0, cy: 0, ptrs: {}, pinch: 0 };
+
+  function adjBase() { return Math.max(adj.fw / adj.iw, adj.fh / adj.ih); }   // "fill the card" scale
+  function adjContain() { return Math.min(adj.fw / adj.iw, adj.fh / adj.ih); }
+  function adjClamp() {
+    const s = adjBase() * adj.z, w = adj.iw * s, h = adj.ih * s;
+    const mx = Math.max(0, (w - adj.fw) / 2), my = Math.max(0, (h - adj.fh) / 2);
+    adj.cx = Math.min(mx, Math.max(-mx, adj.cx));
+    adj.cy = Math.min(my, Math.max(-my, adj.cy));
+    if (w <= adj.fw) adj.cx = 0;
+    if (h <= adj.fh) adj.cy = 0;
+  }
+  function adjDraw() {
+    adjClamp();
+    const s = adjBase() * adj.z, img = $("adjImg");
+    img.style.width = adj.iw + "px"; img.style.height = adj.ih + "px";
+    const x = adj.fw / 2 + adj.cx - (adj.iw * s) / 2, y = adj.fh / 2 + adj.cy - (adj.ih * s) / 2;
+    img.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")";
+    const span = 4 - adj.zMin;
+    $("adjZoom").value = String(Math.round(((adj.z - adj.zMin) / span) * 100));
+  }
+  function adjSetZoom(z, anchorX, anchorY) {
+    z = Math.min(4, Math.max(adj.zMin, z));
+    if (anchorX != null) {                      // keep the point under the fingers still
+      const k = z / adj.z;
+      adj.cx = anchorX - (anchorX - adj.cx) * k;
+      adj.cy = anchorY - (anchorY - adj.cy) * k;
+    }
+    adj.z = z; adjDraw();
+  }
+  function closeAdjuster() {
+    $("adjOv").hidden = true; document.body.style.overflow = "";
+    if (adj.url) { URL.revokeObjectURL(adj.url); adj.url = null; }
+    adj.ph = null; adj.ptrs = {};
+  }
+  function openAdjuster(ph) {
+    const img = $("adjImg");
+    let src;
+    if (ph.orig) { adj.url = URL.createObjectURL(ph.orig); src = adj.url; img.removeAttribute("crossorigin"); }
+    else { src = ph.srcUrl || ph.url; img.crossOrigin = "anonymous"; }
+    adj.ph = ph;
+    $("adjOv").hidden = false; document.body.style.overflow = "hidden";
+    img.onload = () => {
+      adj.iw = img.naturalWidth; adj.ih = img.naturalHeight;
+      const stage = $("adjFrame").parentNode.getBoundingClientRect();
+      let fw = Math.min(stage.width, 460), fh = fw * FRAME_RATIO;
+      if (fh > stage.height - 4) { fh = stage.height - 4; fw = fh / FRAME_RATIO; }
+      adj.fw = fw; adj.fh = fh;
+      $("adjFrame").style.width = fw + "px"; $("adjFrame").style.height = fh + "px";
+      adj.zMin = Math.min(1, adjContain() / adjBase());
+      const a = ph.adj;
+      if (a) { adj.z = Math.min(4, Math.max(adj.zMin, a.z)); adj.cx = a.cx * fw; adj.cy = a.cy * fw; }
+      else { adj.z = 1; adj.cx = 0; adj.cy = 0; }
+      adjDraw();
+    };
+    img.onerror = () => { closeAdjuster(); formMessage("This photo could not be opened for adjusting. Remove it and add it again.", "err"); };
+    img.src = src;
+  }
+  (function () {
+    const f = $("adjFrame");
+    f.addEventListener("pointerdown", (e) => { f.setPointerCapture(e.pointerId); adj.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; adj.pinch = 0; });
+    f.addEventListener("pointermove", (e) => {
+      const p = adj.ptrs[e.pointerId]; if (!p) return;
+      const ids = Object.keys(adj.ptrs);
+      if (ids.length === 1) {
+        adj.cx += e.clientX - p.x; adj.cy += e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; adjDraw();
+      } else if (ids.length === 2) {
+        p.x = e.clientX; p.y = e.clientY;
+        const a = adj.ptrs[ids[0]], b = adj.ptrs[ids[1]];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (adj.pinch) {
+          const r = f.getBoundingClientRect();
+          adjSetZoom(adj.z * (d / adj.pinch), (a.x + b.x) / 2 - r.left - adj.fw / 2, (a.y + b.y) / 2 - r.top - adj.fh / 2);
+        }
+        adj.pinch = d;
+      }
+    });
+    const up = (e) => { delete adj.ptrs[e.pointerId]; adj.pinch = 0; };
+    f.addEventListener("pointerup", up); f.addEventListener("pointercancel", up);
+    f.addEventListener("wheel", (e) => { e.preventDefault(); adjSetZoom(adj.z * (e.deltaY < 0 ? 1.08 : 0.93)); }, { passive: false });
+    $("adjZoom").addEventListener("input", (e) => { adjSetZoom(adj.zMin + (Number(e.target.value) / 100) * (4 - adj.zMin)); });
+    $("adjFill").addEventListener("click", () => { adj.z = 1; adj.cx = 0; adj.cy = 0; adjDraw(); });
+    $("adjFit").addEventListener("click", () => { adj.z = adj.zMin; adj.cx = 0; adj.cy = 0; adjDraw(); });
+    $("adjReset").addEventListener("click", () => { adj.z = 1; adj.cx = 0; adj.cy = 0; adjDraw(); });
+    $("adjCancel").addEventListener("click", closeAdjuster);
+    $("adjDone").addEventListener("click", () => {
+      const ph = adj.ph, img = $("adjImg");
+      if (!ph) return;
+      try {
+        const c = document.createElement("canvas"); c.width = OUT_W; c.height = OUT_H;
+        const g = c.getContext("2d"), k = OUT_W / adj.fw, s = adjBase() * adj.z;
+        g.fillStyle = "#fff"; g.fillRect(0, 0, OUT_W, OUT_H);
+        g.drawImage(img, (adj.fw / 2 + adj.cx - (adj.iw * s) / 2) * k, (adj.fh / 2 + adj.cy - (adj.ih * s) / 2) * k, adj.iw * s * k, adj.ih * s * k);
+        c.toBlob((blob) => {
+          if (!blob) { formMessage("Could not save the adjusted photo. Please try again.", "err"); return; }
+          if (ph.kind === "new") { try { URL.revokeObjectURL(ph.preview); } catch (e) {} }
+          else { ph.srcUrl = ph.url; delete ph.url; ph.kind = "new"; }
+          ph.blob = blob; ph.preview = URL.createObjectURL(blob);
+          ph.adj = { z: adj.z, cx: adj.cx / adj.fw, cy: adj.cy / adj.fw };
+          closeAdjuster(); renderPhotos();
+        }, "image/jpeg", 0.88);
+      } catch (err) {
+        formMessage("This saved photo cannot be adjusted. Remove it and add it again.", "err");
+      }
+    });
+  })();
+
   function renderPhotos() {
     const grid = $("photoGrid");
     grid.textContent = "";
@@ -1434,6 +1571,12 @@
         renderPhotos();
       });
       tile.appendChild(x);
+
+      const adjB = el("button", "adjbtn", "Adjust");
+      adjB.type = "button";
+      adjB.setAttribute("aria-label", "Adjust photo " + (index + 1));
+      adjB.addEventListener("click", () => openAdjuster(ph));
+      tile.appendChild(adjB);
 
       if (index === 0) {
         tile.appendChild(el("span", "tag", "Cover"));
@@ -1505,7 +1648,7 @@
     for (const file of picked) {
       try {
         const blob = await toJpegBlob(file);
-        photos.push({ kind: "new", blob: blob, preview: URL.createObjectURL(blob) });
+        photos.push({ kind: "new", blob: blob, orig: blob, preview: URL.createObjectURL(blob) });
       } catch (err) {
         failed++;
       }
