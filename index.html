@@ -23,7 +23,7 @@
     content="BODEGS — Discover quality fashion from verified sellers."
   >
 
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261222">
   <link rel="stylesheet" href="theme.css?v=20261031">
   <script src="theme.js?v=20261031" defer></script>
   <script src="card-cart.js?v=4"></script>
@@ -138,8 +138,9 @@
   </div>
 
   <div id="bodegsSplash" class="bodegs-splash dk-skip" aria-label="BODEGS — Style it your way.">
+    <div class="sp-green"></div>
     <div class="splash-brand">
-      <div class="splash-logo"><img class="sl-word" src="bodegs-wordmark.png" alt="BODEGS"><img class="sl-o" src="bodegs-o.png" alt=""></div>
+      <div class="splash-logo"><img class="sl-word" src="bodegs-wordmark.png" alt="BODEGS"><span class="sl-o"><b><i></i></b></span></div>
       <p>Style it your way.</p>
     </div>
   </div>
@@ -1058,13 +1059,23 @@ function bodegsShowPrice(el, amount, cur) {
       checkReady();
     }
 
+    /* The opening animation plays for about 4 seconds. Then the page waits until the home page is ready
+       (under the splash), and a circle opens in the middle to show it. */
     function finishSplash() {
-      splash.classList.add("is-closing");
-
-      window.setTimeout(function () {
-        splash.remove();
-        waitForHomepage();
-      }, 650);
+      const startTime = Date.now();
+      function checkReady() {
+        const elapsed = Date.now() - startTime;
+        const hasProducts = products && products.children.length > 0;
+        if ((hasProducts && visibleImagesReady()) || elapsed >= MAX_LOADING_TIME) {
+          skeleton.remove();
+          const iris = !!(window.CSS && CSS.supports && CSS.supports("mask-image", "radial-gradient(circle, transparent, #000)")) && ("registerProperty" in CSS);
+          splash.classList.add(iris ? "is-closing" : "is-closing-fade");
+          window.setTimeout(function () { splash.remove(); }, iris ? 1000 : 650);
+          return;
+        }
+        window.setTimeout(checkReady, 100);
+      }
+      checkReady();
     }
 
     if (alreadyShown) {
@@ -1076,7 +1087,7 @@ function bodegsShowPrice(el, amount, cur) {
       return;
     }
 
-    window.setTimeout(finishSplash, 3200);
+    window.setTimeout(finishSplash, 4300);
   })();
 </script>
 
