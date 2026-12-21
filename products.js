@@ -37,6 +37,14 @@ function formatCurrency(amount, currency = "NGN") {
   }).format(amount);
 }
 
+/* Shows whichever number is bigger: the naira saved or the percent off. */
+function discountLabel(product) {
+  const saved = Math.round((Number(product.wasPrice) || 0) - (Number(product.price) || 0));
+  const pct = Number(product.discountPercent) || 0;
+  if (saved > pct) { return { short: "-" + formatCurrency(saved, product.currency || "NGN"), long: formatCurrency(saved, product.currency || "NGN") + " off" }; }
+  return { short: "-" + pct + "%", long: pct + "% off" };
+}
+
 /* A small "was price + percent off" line for a product on promotion (null when there is none). */
 function saleLine(product) {
   if (!product || !product.onSale || !product.wasPrice) { return null; }
@@ -44,7 +52,7 @@ function saleLine(product) {
   el.className = "sale-line";
   el.style.cssText = "display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;";
   const off = document.createElement("b");
-  off.textContent = "-" + product.discountPercent + "%";
+  off.textContent = discountLabel(product).short;
   off.style.cssText = "border:1px solid #d9480f;color:#d9480f;border-radius:4px;padding:1px 6px;font-weight:700;line-height:1.3;";
   const was = document.createElement("s");
   was.textContent = formatCurrency(product.wasPrice, product.currency || "NGN");
@@ -66,7 +74,7 @@ function saleText(product) {
   if (!product || !product.onSale || !product.wasPrice) { return null; }
   const t = document.createElement("div");
   t.className = "sale-text";
-  t.textContent = product.discountPercent + "% discount";
+  t.textContent = discountLabel(product).long;
   t.style.cssText = "color:#d9480f;font-weight:700;font-size:12px;line-height:1.3;";
   return t;
 }
@@ -110,7 +118,8 @@ function fromDatabaseRow(row) {
   const nowMs = Date.now();
   const onSale = pct > 0 && !!row.promo_start && !!row.promo_end &&
     nowMs >= new Date(row.promo_start).getTime() && nowMs <= new Date(row.promo_end).getTime();
-  const sellPrice = onSale ? Math.round(ref * (1 - pct / 100) * 100) / 100 : ref;
+  const offAmt = row.discount_amount != null ? Number(row.discount_amount) : Math.round(ref * pct / 100 * 100) / 100;
+  const sellPrice = onSale ? Math.max(Math.round((ref - offAmt) * 100) / 100, base) : ref;
 
   return {
     id: row.id,
@@ -201,7 +210,7 @@ function fetchProductsFromDatabase() {
 
   // Ask for the newer detail columns (sizes, material...). If the database
   // does not have them yet, quietly fall back to the basic columns.
-  const PRICE_COLUMNS = ", reference_price, discount_percent, promo_start, promo_end";
+  const PRICE_COLUMNS = ", reference_price, discount_percent, discount_amount, promo_start, promo_end";
   const DETAIL_COLUMNS = ", sizes, size_stock, material, composition, fit, care";
   const DETAIL_OLD = ", sizes, material, composition, fit, care";
   const FOR_COLUMNS = ", audience, subtype";
