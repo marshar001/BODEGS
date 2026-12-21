@@ -1665,8 +1665,42 @@
         if (error) { alert("We could not confirm this. Please try again."); return; }
         if (odOpen) hideOrderDetails(false);
         if (loadMyOrdersAgain) loadMyOrdersAgain();
+        askAppRating();
       };
     });
+
+    /* ---------- ask the buyer to rate the BODEGS app ---------- */
+    /* When BODEGS is on the Play Store, paste its link between the quotes below (example: https://play.google.com/store/apps/details?id=ng.bodegs.app).
+       Until then the pop-up shows, but the button only says thank you. */
+    const PLAY_STORE_URL = "";
+    function askAppRating() {
+      try { if (localStorage.getItem("bodegsAppRated") === "1") return; } catch (e) {}
+      const wrap = document.createElement("div");
+      wrap.className = "od-confirm";
+      wrap.innerHTML = `
+        <div class="od-confirm-box dk-skip" role="dialog" aria-modal="true" style="text-align:center">
+          <div style="font-size:34px;letter-spacing:4px;color:#e0a100;line-height:1.2">★★★★★</div>
+          <h3>Enjoying BODEGS?</h3>
+          <p>Thank you for shopping with us. A rating on the Play Store takes a few seconds and helps other people find BODEGS.</p>
+          <button type="button" class="od-do od-yes" data-rate="go">Rate BODEGS</button>
+          <button type="button" class="od-keep" data-rate="later" style="background:transparent;color:inherit;opacity:.75">Remind me later</button>
+        </div>`;
+      document.body.appendChild(wrap);
+      const box = wrap.firstElementChild;
+      const ref = getComputedStyle(odSheet);
+      box.style.background = ref.backgroundColor;
+      box.style.color = ref.color;
+      wrap.querySelector('[data-rate="later"]').onclick = () => wrap.remove();
+      wrap.addEventListener("click", e => { if (e.target === wrap) wrap.remove(); });
+      wrap.querySelector('[data-rate="go"]').onclick = function () {
+        try { localStorage.setItem("bodegsAppRated", "1"); } catch (e) {}
+        if (PLAY_STORE_URL) { window.location.href = PLAY_STORE_URL; return; }
+        box.querySelector("h3").textContent = "Thank you!";
+        box.querySelector("p").textContent = "Rating will open here once BODEGS is on the Play Store.";
+        box.querySelector('[data-rate="go"]').remove();
+        const k = box.querySelector('[data-rate="later"]'); k.textContent = "Close"; k.onclick = () => wrap.remove();
+      };
+    }
 
     /* ---------- cancel an order ---------- */
     function askCancel(order) {
