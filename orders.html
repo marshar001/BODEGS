@@ -1686,7 +1686,7 @@
        Until then the pop-up shows, but the button only says thank you. */
     const PLAY_STORE_URL = "";
     function askAppRating() {
-      try { if (localStorage.getItem("bodegsAppRated") === "1") return; } catch (e) {}
+      try { if (localStorage.getItem("bodegsAppRated2") === "1") return; } catch (e) {}
       const wrap = document.createElement("div");
       wrap.className = "od-confirm";
       wrap.innerHTML = `
@@ -1729,7 +1729,7 @@
           const uid = u && u.data && u.data.user && u.data.user.id;
           await sb.from("app_feedback").insert({ user_id: uid, stars: stars, message: box.querySelector(".ar-text").value.trim() || null });
         } catch (e) { /* the buyer still gets a thank you */ }
-        try { localStorage.setItem("bodegsAppRated", "1"); } catch (e) {}
+        try { localStorage.setItem("bodegsAppRated2", "1"); } catch (e) {}
         if (PLAY_STORE_URL && stars >= 4) { window.location.href = PLAY_STORE_URL; return; }
         box.querySelector("h3").textContent = "Thank you!";
         box.querySelector("p").textContent = "We read every message and use it to make BODEGS better.";
