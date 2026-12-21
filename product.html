@@ -385,8 +385,22 @@ function bodegsShowPrice(el, amount, cur) {
           ? window.BODEGS.getProductById(selectedProductId)
           : null;
         if (!product) { removeSkel(); showNotFound(); return; }
-        render(product);
-        if (window.loadProductReviews) window.loadProductReviews(product.id);
+        /* Ask for today's stock first, so a size that just sold out is never shown. */
+        var done = false;
+        function go() { if (done) { return; } done = true; render(product); if (window.loadProductReviews) window.loadProductReviews(product.id); }
+        try {
+          var t = setTimeout(go, 2500);
+          sb.from("products").select("sizes, size_stock, inventory, active").eq("id", String(product.id)).maybeSingle().then(function (res) {
+            clearTimeout(t);
+            var r = res && res.data;
+            if (r && !done) {
+              if (Array.isArray(r.sizes)) { product.sizes = r.sizes; }
+              if (r.size_stock) { product.sizeStock = r.size_stock; }
+              if (r.inventory != null) { product.inventory = r.inventory; }
+            }
+            go();
+          }, function () { clearTimeout(t); go(); });
+        } catch (e) { go(); }
       }
 
       function render(product) {

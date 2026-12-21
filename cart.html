@@ -33,7 +33,8 @@
     .cart-product { padding-bottom: 12px !important; min-height: 0 !important; }
     .cart-product-image { height: 100px; margin-bottom: 20px; }
     .cart-product-details h2 { margin-bottom: 4px; }
-    .cart-product-price { color: #d9480f !important; }
+    .cart-product-price { color: inherit; }
+    .cart-product-price.is-sale { color: #d9480f !important; }
     .cart-extra { margin: 3px 0 0; }
     .cart-extra .sale-line { margin-bottom: 2px; }
     .cart-desc { margin: 3px 0 0; font-family: Arial, sans-serif; font-size: 11.5px; line-height: 1.35; color: var(--muted, #6b6b6b); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -180,7 +181,7 @@ if (lastProductPage) {
           const p = all.filter(x => String(x.id) === box.dataset.pid)[0];
           if (!p) { return; }
           const line = window.BODEGS.saleLine && window.BODEGS.saleLine(p);
-          if (line) { box.appendChild(line); }
+          if (line) { box.appendChild(line); var pr = box.parentNode.querySelector(".cart-product-price"); if (pr) { pr.classList.add("is-sale"); } }
           if (p.description) {
             const d = document.createElement("p");
             d.className = "cart-desc";
