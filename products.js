@@ -52,14 +52,22 @@ function saleChips(product) {
   const row = document.createElement("div");
   row.className = "sale-chips";
   row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;";
-  function chip(text, c, bg, bd) {
+  function chip(text, strong) {
     const s = document.createElement("span");
+    s.className = "sale-chip";
     s.textContent = text;
-    s.style.cssText = "display:inline-block;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:700;line-height:1.3;color:" + c + ";background:" + bg + ";border:1.5px solid " + bd + ";";
+    s.style.fontWeight = strong ? "700" : "500";
     return s;
   }
-  row.appendChild(chip(d.pct + "% discount", "#ff5a4d", "rgba(255,59,48,.16)", "#ff3b30"));
-  row.appendChild(chip(d.money + " saved", "#2fcf6b", "rgba(52,199,89,.16)", "#34c759"));
+  if (!document.getElementById("saleChipCss")) {
+    const st = document.createElement("style");
+    st.id = "saleChipCss";
+    st.textContent = ".sale-chip{display:inline-block;padding:5px 11px;border-radius:9px;font-size:13px;line-height:1.3;color:#14633a;background:rgba(31,157,85,.13)}" +
+      "[data-theme=dark] .sale-chip{color:#5fe39a;background:rgba(95,227,154,.14)}";
+    document.head.appendChild(st);
+  }
+  row.appendChild(chip(d.pct + "% discount", true));
+  row.appendChild(chip(d.money + " saved", false));
   return row;
 }
 

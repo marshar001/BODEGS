@@ -329,7 +329,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="supabase.js"></script>
-  <script src="products.js?v=20261221"></script>
+  <script src="products.js?v=20261222"></script>
   <script>
 function bodegsShowPrice(el, amount, cur) {
   var B = window.BODEGS;
@@ -418,7 +418,6 @@ function bodegsShowPrice(el, amount, cur) {
           var B = window.BODEGS, was = B && B.saleOld ? B.saleOld(product) : null;
           if (was) {
             was.style.fontSize = "15px"; was.style.marginLeft = "0";
-            $("productPrice").style.setProperty("color", "#d9480f", "important");
             $("productPrice").after(was);
             var off = B.saleChips ? B.saleChips(product) : null;
             if (off) { $("productPrice").parentNode.after(off); }
