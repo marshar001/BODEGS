@@ -607,6 +607,9 @@ function bodegsShowPrice(el, amount, cur) {
         var qty = 1;
 
         function maxQty() {
+          if (product.sizeStock && chosenSize && isFinite(Number(product.sizeStock[chosenSize]))) {
+            return Math.max(1, Number(product.sizeStock[chosenSize]));
+          }
           return (product.inventory !== undefined && product.inventory !== null && isFinite(stock) && stock > 0) ? stock : 99;
         }
         function getCart() {

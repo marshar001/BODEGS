@@ -134,6 +134,7 @@ function fromDatabaseRow(row) {
     images: images,
     colors: Array.isArray(row.colors) ? row.colors : [],
     sizes: Array.isArray(row.sizes) ? row.sizes : [],
+    sizeStock: (row.size_stock && typeof row.size_stock === "object") ? row.size_stock : null,
     material: row.material || "",
     composition: row.composition || "",
     fit: row.fit || "",
@@ -201,11 +202,13 @@ function fetchProductsFromDatabase() {
   // Ask for the newer detail columns (sizes, material...). If the database
   // does not have them yet, quietly fall back to the basic columns.
   const PRICE_COLUMNS = ", reference_price, discount_percent, promo_start, promo_end";
-  const DETAIL_COLUMNS = ", sizes, material, composition, fit, care";
+  const DETAIL_COLUMNS = ", sizes, size_stock, material, composition, fit, care";
+  const DETAIL_OLD = ", sizes, material, composition, fit, care";
   const FOR_COLUMNS = ", audience, subtype";
   const request = query(BASE_COLUMNS + DETAIL_COLUMNS + PRICE_COLUMNS + FOR_COLUMNS)
-    .then(result => result.error ? query(BASE_COLUMNS + DETAIL_COLUMNS + PRICE_COLUMNS) : result)
-    .then(result => result.error ? query(BASE_COLUMNS + DETAIL_COLUMNS) : result)
+    .then(result => result.error ? query(BASE_COLUMNS + DETAIL_OLD + PRICE_COLUMNS + FOR_COLUMNS) : result)
+    .then(result => result.error ? query(BASE_COLUMNS + DETAIL_OLD + PRICE_COLUMNS) : result)
+    .then(result => result.error ? query(BASE_COLUMNS + DETAIL_OLD) : result)
     .then(result => result.error ? query(BASE_COLUMNS) : result)
     .then(result => {
       if (result.error) { throw result.error; }

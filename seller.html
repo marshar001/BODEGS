@@ -116,6 +116,11 @@
     .addtile { display: grid; place-items: center; border: 1.5px dashed #b3bfcd; background: #f6f8fb; color: var(--green); font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; padding: 6px; }
     .addtile .plus { display: block; font-size: 26px; line-height: 1; margin-bottom: 4px; }
     .addtile.busy { opacity: .6; pointer-events: none; }
+    .sizeqty { margin-top: 12px; display: grid; gap: 8px; }
+    .sqrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); }
+    .sqrow b { font-size: 15px; }
+    .sqrow select { width: auto; min-width: 150px; padding: 8px 10px; }
+    .sqnote { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip { border: 1.5px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px; padding: 9px 15px; font-size: 14px; font-weight: 600; font-family: inherit; cursor: pointer; }
     .chip.on { background: var(--green); border-color: var(--green); color: #fff; }
@@ -376,11 +381,11 @@
           <input id="pPrice" type="number" inputmode="numeric" min="1" max="100000000" step="1">
         </div>
         <div class="field">
-          <label class="lbl" for="pQty">Quantity</label>
-          <input id="pQty" type="number" inputmode="numeric" min="0" max="99" step="1" value="1">
+          <label class="lbl" for="pQty">Total in stock</label>
+          <input id="pQty" type="number" value="0" readonly tabindex="-1" style="background:transparent">
         </div>
       </div>
-      <p class="help" style="margin:-8px 0 16px">Set quantity to 0 when an item is sold out.</p>
+      <p class="help" style="margin:-8px 0 16px">Worked out from the sizes below. A size that sells out disappears from the shop by itself.</p>
 
       <div class="field">
         <label class="lbl" for="pCategory">Category</label>
@@ -418,14 +423,18 @@
       </div>
 
       <div class="field">
-        <span class="lbl">Sizes available <span class="opt">(optional)</span></span>
+        <span class="lbl">Sizes available</span>
         <div class="chips" id="sizeChips"></div>
-        <input id="pSizesOther" type="text" maxlength="60" autocomplete="off" placeholder="Other sizes, e.g. 42, 43, 44" style="margin-top:10px">
-        <p class="help">Tap every size you have. Buyers must pick a size before adding to cart.</p>
+        <div id="sizeOtherBox" style="margin-top:10px;display:flex;gap:8px">
+          <input id="pSizesOther" type="text" maxlength="30" autocomplete="off" placeholder="Other size, e.g. 3XL" style="flex:1">
+          <button type="button" class="chip" id="sizeOtherAdd">Add</button>
+        </div>
+        <div id="sizeQtyBox" class="sizeqty"></div>
+        <p class="help" id="sizeHelp">Tap every size you have, then choose how many pieces of each. Buyers must pick a size before adding to cart.</p>
       </div>
 
       <div class="field">
-        <span class="lbl">Colours <span class="opt">(optional)</span></span>
+        <span class="lbl">Colours</span>
         <div class="chips" id="colorChips"></div>
         <div id="colorPhotoBox"></div>
         <p class="help">Tap every colour this item comes in. Then tap the photo that shows each colour, so buyers see a small picture for it.</p>
@@ -483,7 +492,6 @@
   let photos = [];           // { kind: "existing", url } or { kind: "new", blob, preview }
   let busy = false;
   const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL", "One size"];
-  let chosenSizes = [];      // preset sizes the seller ticked
   const COLOR_PRESETS = [
     ["Black", "#111111"], ["White", "#f5f5f5"], ["Grey", "#9a9a9a"], ["Brown", "#7a4a2b"],
     ["Beige", "#d8c3a5"], ["Red", "#c0392b"], ["Pink", "#e8a0b4"], ["Orange", "#e67e22"],
@@ -559,30 +567,99 @@
     return out;
   }
 
+  // stock per size: { "43": 2, "44": 5 }. Shoes use numbers, everything else uses letters.
+  let sizeQty = {};
+  const MAX_PER_SIZE = 50;
+  function shoeRange() {
+    const who = $("pAudience").value;
+    let lo = 35, hi = 48;
+    if (who === "Men") { lo = 38; hi = 48; }
+    else if (who === "Women") { lo = 35; hi = 42; }
+    else if (who === "Kids") { lo = 24; hi = 38; }
+    else if (who === "Baby") { lo = 16; hi = 26; }
+    const out = [];
+    for (let n = lo; n <= hi; n++) out.push(String(n));
+    return out;
+  }
+  function isShoes() { return $("pCategory").value === "Shoes"; }
+  function sizeChoices() { return isShoes() ? shoeRange() : SIZE_PRESETS; }
+  function sizeKeys() {
+    // in a sensible order: the shown choices first, then any custom size
+    const shown = sizeChoices();
+    const keys = Object.keys(sizeQty);
+    const out = shown.filter((x) => keys.indexOf(x) !== -1);
+    keys.forEach((k) => { if (out.indexOf(k) === -1) out.push(k); });
+    return out;
+  }
+  function totalStock() { return Object.keys(sizeQty).reduce((t, k) => t + (Number(sizeQty[k]) || 0), 0); }
+
   function renderSizeChips() {
     const box = $("sizeChips");
     box.textContent = "";
-    SIZE_PRESETS.forEach((size) => {
-      const chip = el("button", "chip" + (chosenSizes.indexOf(size) !== -1 ? " on" : ""), size);
+    const shoes = isShoes();
+    $("sizeOtherBox").style.display = shoes ? "none" : "flex";
+    $("sizeHelp").textContent = shoes
+      ? "Tap every shoe size you have, then choose how many pairs of each. A size that sells out disappears from the shop by itself."
+      : "Tap every size you have, then choose how many pieces of each. A size that sells out disappears from the shop by itself.";
+    const list = sizeChoices().slice();
+    Object.keys(sizeQty).forEach((k) => { if (list.indexOf(k) === -1) list.push(k); });   // custom sizes stay visible
+    list.forEach((size) => {
+      const on = Object.prototype.hasOwnProperty.call(sizeQty, size);
+      const chip = el("button", "chip" + (on ? " on" : ""), size);
       chip.type = "button";
       chip.addEventListener("click", () => {
-        const at = chosenSizes.indexOf(size);
-        if (at === -1) chosenSizes.push(size); else chosenSizes.splice(at, 1);
+        if (on) delete sizeQty[size]; else sizeQty[size] = 1;
         renderSizeChips();
       });
       box.appendChild(chip);
     });
+    renderSizeQty();
   }
 
-  function collectSizes() {
-    const out = [];
-    SIZE_PRESETS.forEach((s) => { if (chosenSizes.indexOf(s) !== -1) out.push(s); });
-    $("pSizesOther").value.split(",").forEach((raw) => {
-      const s = raw.trim().slice(0, 10);
-      if (s && out.indexOf(s) === -1 && out.length < 15) out.push(s);
+  function renderSizeQty() {
+    const box = $("sizeQtyBox");
+    box.textContent = "";
+    sizeKeys().forEach((size) => {
+      const row = el("div", "sqrow");
+      row.appendChild(el("b", "", (isShoes() ? "Size " : "") + size));
+      const sel = document.createElement("select");
+      sel.setAttribute("aria-label", "How many of size " + size);
+      for (let n = 0; n <= MAX_PER_SIZE; n++) {
+        const o = document.createElement("option");
+        o.value = String(n);
+        o.textContent = n === 0 ? "0 (sold out)" : n + (n === 1 ? " piece" : " pieces");
+        sel.appendChild(o);
+      }
+      sel.value = String(Math.min(MAX_PER_SIZE, Number(sizeQty[size]) || 0));
+      sel.addEventListener("change", () => { sizeQty[size] = Number(sel.value); updateTotal(); });
+      row.appendChild(sel);
+      box.appendChild(row);
     });
-    return out;
+    updateTotal();
   }
+  function updateTotal() { $("pQty").value = String(totalStock()); }
+
+  $("sizeOtherAdd").addEventListener("click", () => {
+    const raw = $("pSizesOther").value;
+    raw.split(",").forEach((x) => {
+      const t = x.trim().slice(0, 10);
+      if (t && Object.keys(sizeQty).length < 20 && !Object.prototype.hasOwnProperty.call(sizeQty, t)) sizeQty[t] = 1;
+    });
+    $("pSizesOther").value = "";
+    renderSizeChips();
+  });
+  $("pSizesOther").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("sizeOtherAdd").click(); } });
+  // category or audience changes which size choices make sense
+  function resetSizesForChange(wasShoes) {
+    if (wasShoes !== isShoes()) { sizeQty = {}; }
+    else if (isShoes()) { const ok = shoeRange(); Object.keys(sizeQty).forEach((k) => { if (ok.indexOf(k) === -1) delete sizeQty[k]; }); }
+    renderSizeChips();
+  }
+  let lastWasShoes = false;
+  $("pCategory").addEventListener("change", () => { resetSizesForChange(lastWasShoes); lastWasShoes = isShoes(); });
+  $("pAudience").addEventListener("change", () => { resetSizesForChange(isShoes()); });
+
+  function collectSizes() { return sizeKeys(); }
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -1358,7 +1435,8 @@
   async function loadProducts() {
     const BASE = "id, name, description, price_ngn, category, condition, inventory, images, colors, image_url, active, created_at";
     const ask = (cols) => sb.from("products").select(cols).eq("seller_id", seller.id).order("created_at", { ascending: false });
-    let { data, error } = await ask(BASE + ", approval_status, approval_note, sizes, material, composition, fit, care, audience, subtype");
+    let { data, error } = await ask(BASE + ", approval_status, approval_note, sizes, size_stock, material, composition, fit, care, audience, subtype");
+    if (error) ({ data, error } = await ask(BASE + ", approval_status, approval_note, sizes, material, composition, fit, care, audience, subtype"));
     if (error) ({ data, error } = await ask(BASE + ", approval_status, approval_note, sizes, material, composition, fit, care"));
     if (error) ({ data, error } = await ask(BASE + ", sizes, material, composition, fit, care"));   // approval columns not added to the database yet
     if (error) ({ data, error } = await ask(BASE));   // detail columns not added to the database yet
@@ -1405,19 +1483,27 @@
     $("saveBtn").textContent = p ? "Save changes" : "Publish product";
     $("pName").value = p ? p.name : "";
     $("pPrice").value = p ? Math.round(Number(p.price_ngn)) : "";
-    $("pQty").value = p ? p.inventory : 1;
+    $("pQty").value = p ? p.inventory : 0;
     $("pCategory").value = p ? p.category : "";
     $("pAudience").value = p && p.audience ? p.audience : "";
     syncTypeField(p && p.subtype ? p.subtype : "");
     $("pCondition").value = p && p.condition ? p.condition : "";
     $("pDesc").value = p ? (p.description || "") : "";
     const savedSizes = p && Array.isArray(p.sizes) ? p.sizes : [];
-    chosenSizes = savedSizes.filter((s) => SIZE_PRESETS.indexOf(s) !== -1);
-    $("pSizesOther").value = savedSizes.filter((s) => SIZE_PRESETS.indexOf(s) === -1).join(", ");
+    sizeQty = {};
+    if (p && p.size_stock && typeof p.size_stock === "object") {
+      Object.keys(p.size_stock).forEach((k) => { sizeQty[k] = Number(p.size_stock[k]) || 0; });
+    } else if (savedSizes.length) {
+      // older product: spread the old total over its sizes, the seller then checks each one
+      const each = Math.max(1, Math.ceil((Number(p.inventory) || savedSizes.length) / savedSizes.length));
+      savedSizes.forEach((k) => { sizeQty[k] = Math.min(MAX_PER_SIZE, each); });
+    }
+    $("pSizesOther").value = "";
     $("pMaterial").value = p && p.material ? p.material : "";
     $("pFit").value = p && p.fit ? p.fit : "";
     $("pComposition").value = p && p.composition ? p.composition : "";
     $("pCare").value = p && p.care ? p.care : "";
+    lastWasShoes = isShoes();
     renderSizeChips();
     const savedColors = p && Array.isArray(p.colors) ? p.colors : [];
     chosenColors = [];
@@ -1677,17 +1763,16 @@
   function validate() {
     const name = $("pName").value.trim();
     const price = Number($("pPrice").value);
-    const qtyText = $("pQty").value.trim();
-    const qty = Number(qtyText);
     if (!photos.length) return "Please add at least one photo.";
     if (name.length < 3) return "Please enter a product name (at least 3 characters).";
     if (!$("pPrice").value || !Number.isFinite(price) || price < 1) return "Please enter a price of ₦1 or more.";
     if (price > 100000000) return "That price is too high. Please check it.";
-    if (qtyText === "" || !Number.isInteger(qty) || qty < 0 || qty > 99) return "Quantity must be a whole number from 0 to 99.";
     if (!$("pCategory").value) return "Please choose a category.";
     if (!$("pAudience").value) return "Please choose who the item is for.";
     if (!$("typeField").hidden && !$("pSubtype").value) return "Please choose the type of " + $("pCategory").value.toLowerCase() + ".";
     if (!$("pCondition").value) return "Please choose the item's condition.";
+    if (!sizeKeys().length) return isShoes() ? "Please choose at least one shoe size." : "Please choose at least one size.";
+    if (!(chosenColors.length || Object.keys(keptColors).length)) return "Please choose at least one colour.";
     return null;
   }
 
@@ -1725,8 +1810,9 @@
         audience: $("pAudience").value,
         subtype: $("typeField").hidden ? null : $("pSubtype").value,
         condition: $("pCondition").value,
-        inventory: Number($("pQty").value),
+        inventory: totalStock(),
         sizes: collectSizes(),
+        size_stock: sizeKeys().reduce((o, k) => { o[k] = Math.max(0, Math.min(MAX_PER_SIZE, Math.floor(Number(sizeQty[k]) || 0))); return o; }, {}),
         colors: collectColors(colorIndex, images),
         material: $("pMaterial").value.trim() || null,
         composition: $("pComposition").value.trim() || null,
