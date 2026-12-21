@@ -37,12 +37,30 @@ function formatCurrency(amount, currency = "NGN") {
   }).format(amount);
 }
 
-/* Shows whichever number is bigger: the naira saved or the percent off. */
-function discountLabel(product) {
-  const saved = Math.round((Number(product.wasPrice) || 0) - (Number(product.price) || 0));
-  const pct = Number(product.discountPercent) || 0;
-  if (saved > pct) { return { short: "-" + formatCurrency(saved, product.currency || "NGN"), long: formatCurrency(saved, product.currency || "NGN") + " off" }; }
-  return { short: "-" + pct + "%", long: pct + "% off" };
+/* Percent off and naira saved, worked out from the real prices. */
+function discountInfo(product) {
+  const was = Number(product.wasPrice) || 0;
+  const saved = Math.round(was - (Number(product.price) || 0));
+  const pct = was > 0 ? Math.max(1, Math.round(saved / was * 100)) : (Number(product.discountPercent) || 0);
+  return { pct: pct, saved: saved, money: formatCurrency(saved, product.currency || "NGN") };
+}
+
+/* Product page only: a red "30% discount" box and a green "₦13,050 saved" box on one line. */
+function saleChips(product) {
+  if (!product || !product.onSale || !product.wasPrice) { return null; }
+  const d = discountInfo(product);
+  const row = document.createElement("div");
+  row.className = "sale-chips";
+  row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;";
+  function chip(text, c, bg, bd) {
+    const s = document.createElement("span");
+    s.textContent = text;
+    s.style.cssText = "display:inline-block;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:700;line-height:1.3;color:" + c + ";background:" + bg + ";border:1.5px solid " + bd + ";";
+    return s;
+  }
+  row.appendChild(chip(d.pct + "% discount", "#ff5a4d", "rgba(255,59,48,.16)", "#ff3b30"));
+  row.appendChild(chip(d.money + " saved", "#2fcf6b", "rgba(52,199,89,.16)", "#34c759"));
+  return row;
 }
 
 /* A small "was price + percent off" line for a product on promotion (null when there is none). */
@@ -52,7 +70,7 @@ function saleLine(product) {
   el.className = "sale-line";
   el.style.cssText = "display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;";
   const off = document.createElement("b");
-  off.textContent = discountLabel(product).short;
+  off.textContent = "-" + discountInfo(product).pct + "%";
   off.style.cssText = "border:1px solid #d9480f;color:#d9480f;border-radius:4px;padding:1px 6px;font-weight:700;line-height:1.3;";
   const was = document.createElement("s");
   was.textContent = formatCurrency(product.wasPrice, product.currency || "NGN");
@@ -74,7 +92,7 @@ function saleText(product) {
   if (!product || !product.onSale || !product.wasPrice) { return null; }
   const t = document.createElement("div");
   t.className = "sale-text";
-  t.textContent = discountLabel(product).long;
+  t.textContent = discountInfo(product).pct + "% discount";
   t.style.cssText = "color:#d9480f;font-weight:700;font-size:12px;line-height:1.3;";
   return t;
 }
@@ -252,5 +270,6 @@ window.BODEGS = {
   saleLine,
   saleOld,
   saleText,
+  saleChips,
   getProductLegacyUrl
 };

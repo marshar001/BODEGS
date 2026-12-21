@@ -420,8 +420,8 @@ function bodegsShowPrice(el, amount, cur) {
             was.style.fontSize = "15px"; was.style.marginLeft = "0";
             $("productPrice").style.setProperty("color", "#d9480f", "important");
             $("productPrice").after(was);
-            var off = B.saleText(product);
-            if (off) { off.style.fontSize = "14px"; off.style.margin = "0 0 6px"; $("productPrice").parentNode.after(off); }
+            var off = B.saleChips ? B.saleChips(product) : null;
+            if (off) { $("productPrice").parentNode.after(off); }
           }
         })();
         $("sellerName").textContent = product.sellerName || "BODEGS Seller";
