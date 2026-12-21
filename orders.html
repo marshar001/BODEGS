@@ -1013,6 +1013,17 @@
     }
 
     // True when BODEGS has sent something to the buyer and the buyer has not yet confirmed it arrived.
+    /* A product can be rated 12 hours after it was delivered, so the buyer has time to try it and take photos. */
+    const REVIEW_AFTER_MS = 12 * 60 * 60 * 1000;
+    function reviewReady(p) {
+      if (!p.deliveredAt) return true;
+      return Date.now() >= new Date(p.deliveredAt).getTime() + REVIEW_AFTER_MS;
+    }
+    function reviewWait(p) {
+      const left = new Date(p.deliveredAt).getTime() + REVIEW_AFTER_MS - Date.now();
+      const hrs = Math.max(1, Math.ceil(left / 3600000));
+      return "in about " + hrs + (hrs === 1 ? " hour" : " hours");
+    }
     function canConfirmReceipt(order) {
       if (!order.paid || normaliseStatus(order.status) === "cancelled") return false;
       const lines = Array.isArray(order.products) ? order.products : [];
@@ -1365,7 +1376,8 @@
           ${reportNote(p) ? `<p class="od-sub" style="margin:-4px 0 10px 66px">${escapeHTML(reportNote(p))}</p>` : ""}
           ${canMarkReturned(p) ? `<button type="button" class="od-report" data-returned="${escapeHTML(reportStatus[String(p.id)].id)}">I have sent it back</button>` : ""}
           ${canReject(order, p) ? `<button type="button" class="od-report" data-reject="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">Reject at the door (damaged or wrong)</button>` : ""}
-          ${(p.delivered && order.paid && !reportStatus[String(p.id)] && normaliseStatus(order.status) !== "cancelled") ? `<button type="button" class="od-report od-rate" data-rate="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}"><span style="color:#f5a000;font-size:15px">★</span> Rate this item</button>` : ""}
+          ${(p.delivered && !reviewReady(p) && order.paid && !reportStatus[String(p.id)] && normaliseStatus(order.status) !== "cancelled") ? `<p class="od-sub" style="margin:-2px 0 10px 66px">You can rate this item ${reviewWait(p)}. Take your time to try it first.</p>` : ""}
+          ${(p.delivered && reviewReady(p) && order.paid && !reportStatus[String(p.id)] && normaliseStatus(order.status) !== "cancelled") ? `<button type="button" class="od-report od-rate" data-rate="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}"><span style="color:#f5a000;font-size:15px">★</span> Rate this item</button>` : ""}
           ${canReport(order, p) ? `<button type="button" class="od-report" data-report="${escapeHTML(p.id)}" data-pname="${escapeHTML(p.name || "this item")}">Report a wrong item or hidden defect</button>` : ""}`;
       }).join("") : '<p class="od-sub">Order items unavailable</p>';
 
@@ -1679,26 +1691,50 @@
       wrap.className = "od-confirm";
       wrap.innerHTML = `
         <div class="od-confirm-box dk-skip" role="dialog" aria-modal="true" style="text-align:center">
-          <div style="font-size:34px;letter-spacing:4px;color:#e0a100;line-height:1.2">★★★★★</div>
-          <h3>Enjoying BODEGS?</h3>
-          <p>Thank you for shopping with us. A rating on the Play Store takes a few seconds and helps other people find BODEGS.</p>
-          <button type="button" class="od-do od-yes" data-rate="go">Rate BODEGS</button>
-          <button type="button" class="od-keep" data-rate="later" style="background:transparent;color:inherit;opacity:.75">Remind me later</button>
+          <h3>Rate BODEGS</h3>
+          <p>Tell us about your experience with BODEGS, and what you would like us to improve.</p>
+          <div class="ar-stars" style="font-size:38px;line-height:1.2;letter-spacing:6px;margin:4px 0 10px;cursor:pointer;user-select:none"></div>
+          <textarea class="ar-text" rows="4" maxlength="1000" placeholder="Your experience and what we can improve (optional)" style="width:100%;box-sizing:border-box;border:1px solid rgba(128,128,128,.45);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:transparent;color:inherit;resize:none"></textarea>
+          <p class="ar-msg" style="min-height:1.2em;margin:6px 0 0;font-size:13px;color:#c0392b"></p>
+          <button type="button" class="od-do od-yes" data-apprate="go">Send</button>
+          <button type="button" class="od-keep" data-apprate="later" style="background:transparent;color:inherit;opacity:.75">Remind me later</button>
         </div>`;
       document.body.appendChild(wrap);
       const box = wrap.firstElementChild;
       const ref = getComputedStyle(odSheet);
       box.style.background = ref.backgroundColor;
       box.style.color = ref.color;
-      wrap.querySelector('[data-rate="later"]').onclick = () => wrap.remove();
+
+      let stars = 0;
+      const starBox = box.querySelector(".ar-stars");
+      function paint() {
+        starBox.innerHTML = [1, 2, 3, 4, 5].map(n =>
+          '<span data-n="' + n + '" style="color:' + (n <= stars ? "#e0a100" : "rgba(128,128,128,.5)") + '">★</span>').join("");
+      }
+      paint();
+      starBox.addEventListener("click", e => {
+        const s = e.target.closest("[data-n]");
+        if (s) { stars = Number(s.getAttribute("data-n")); paint(); box.querySelector(".ar-msg").textContent = ""; }
+      });
+
+      wrap.querySelector('[data-apprate="later"]').onclick = () => wrap.remove();
       wrap.addEventListener("click", e => { if (e.target === wrap) wrap.remove(); });
-      wrap.querySelector('[data-rate="go"]').onclick = function () {
+      wrap.querySelector('[data-apprate="go"]').onclick = async function () {
+        const msg = box.querySelector(".ar-msg");
+        if (!stars) { msg.textContent = "Please tap a star first."; return; }
+        const go = this;
+        go.disabled = true; go.textContent = "Sending...";
+        try {
+          const u = await sb.auth.getUser();
+          const uid = u && u.data && u.data.user && u.data.user.id;
+          await sb.from("app_feedback").insert({ user_id: uid, stars: stars, message: box.querySelector(".ar-text").value.trim() || null });
+        } catch (e) { /* the buyer still gets a thank you */ }
         try { localStorage.setItem("bodegsAppRated", "1"); } catch (e) {}
-        if (PLAY_STORE_URL) { window.location.href = PLAY_STORE_URL; return; }
+        if (PLAY_STORE_URL && stars >= 4) { window.location.href = PLAY_STORE_URL; return; }
         box.querySelector("h3").textContent = "Thank you!";
-        box.querySelector("p").textContent = "Rating will open here once BODEGS is on the Play Store.";
-        box.querySelector('[data-rate="go"]').remove();
-        const k = box.querySelector('[data-rate="later"]'); k.textContent = "Close"; k.onclick = () => wrap.remove();
+        box.querySelector("p").textContent = "We read every message and use it to make BODEGS better.";
+        starBox.remove(); box.querySelector(".ar-text").remove(); msg.remove(); go.remove();
+        const k = box.querySelector('[data-apprate="later"]'); k.textContent = "Close"; k.onclick = () => wrap.remove();
       };
     }
 
