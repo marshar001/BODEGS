@@ -2097,15 +2097,19 @@ body:has(.auth-page) {
   overflow: hidden;
 }
 
-/* the green circle that grows out of the middle */
+/* the green circle that grows out of the middle (only transform is animated, so it stays smooth) */
 .sp-green {
   position: absolute;
-  inset: 0;
+  left: 50%; top: 50%;
+  width: 220vmax; height: 220vmax;
+  margin: -110vmax 0 0 -110vmax;
+  border-radius: 50%;
   background: #173b32;
-  clip-path: circle(0% at 50% 50%);
-  animation: spGreen 0.85s cubic-bezier(0.65, 0, 0.25, 1) 2.35s forwards;
+  transform: scale(0);
+  will-change: transform;
+  animation: spGreen 1.15s cubic-bezier(0.55, 0, 0.2, 1) 2.35s forwards;
 }
-@keyframes spGreen { to { clip-path: circle(100% at 50% 50%); } }
+@keyframes spGreen { to { transform: scale(1); } }
 
 .splash-brand { position: relative; text-align: center; padding: 24px; }
 
@@ -2120,28 +2124,30 @@ body:has(.auth-page) {
   position: absolute; inset: 0; width: 100%; height: 100%; display: block;
   filter: brightness(0) invert(1);
   opacity: 0;
-  animation: spFade 0.5s ease 2.8s forwards;
+  animation: spFade 0.7s ease 3.1s forwards;
 }
 
 /* the app icon: it is also the "O" of the BODEGS logo */
 .sl-o {
   position: absolute;
   left: 14.74%; top: -6.58%; width: 21.13%; aspect-ratio: 1;
-  animation: soMove 0.85s cubic-bezier(0.65, 0, 0.25, 1) 2.35s backwards;
+  will-change: transform;
+  animation: soMove 1.15s cubic-bezier(0.55, 0, 0.2, 1) 2.35s backwards;
 }
-.sl-o b { display: block; width: 100%; height: 100%; animation: soPop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
+.sl-o b { position: relative; display: block; width: 100%; height: 100%; will-change: transform; animation: soPop 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) backwards; }
 .sl-o i {
-  display: block; width: 100%; height: 100%;
+  position: absolute; inset: 0; display: block;
   -webkit-mask: url(bodegs-o.png) center / contain no-repeat;
   mask: url(bodegs-o.png) center / contain no-repeat;
-  background: #173b32;
-  animation: soSpin 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.55s backwards, soColor 0.45s ease 2.35s forwards;
+  will-change: transform, opacity;
+  animation: soSpin 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.55s backwards;
 }
+.sl-o i.g { background: #173b32; }
+.sl-o i.w { background: #ffffff; opacity: 0; animation: soSpin 1.8s cubic-bezier(0.45, 0, 0.2, 1) 0.55s backwards, spFade 0.6s ease 2.45s forwards; }
 /* starts big and in the middle, ends small inside the wordmark */
 @keyframes soMove { from { transform: translateX(calc(var(--w) * 0.2469)) scale(2.4); } to { transform: none; } }
 @keyframes soPop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes soSpin { from { transform: rotate(0deg); } to { transform: rotate(1440deg); } }
-@keyframes soColor { to { background: #ffffff; } }
 @keyframes spFade { to { opacity: 1; } }
 
 .splash-brand p {
@@ -2152,7 +2158,7 @@ body:has(.auth-page) {
   letter-spacing: 0.025em;
   opacity: 0;
   transform: translateY(8px);
-  animation: bodegsTaglineReveal 0.7s ease 3.15s forwards;
+  animation: bodegsTaglineReveal 0.7s ease 3.5s forwards;
 }
 @keyframes bodegsTaglineReveal { to { opacity: 1; transform: translateY(0); } }
 
@@ -2174,9 +2180,9 @@ html[data-theme="dark"] .bodegs-splash,
 
 @media (prefers-reduced-motion: reduce) {
   .sl-o, .sl-o b, .sl-o i, .sp-green, .splash-logo .sl-word, .splash-brand p { animation-duration: 0.01s !important; animation-delay: 0s !important; }
-  .sl-o i { animation: none !important; background: #fff; }
+  .sl-o i.g { display: none; } .sl-o i.w { animation: none !important; opacity: 1; }
   .sl-o { animation: none !important; }
-  .sp-green { animation: none !important; clip-path: none; }
+  .sp-green { animation: none !important; transform: scale(1); }
   .splash-logo .sl-word, .splash-brand p { animation: none !important; opacity: 1; transform: none; }
   .bodegs-splash.is-closing { animation: none; opacity: 0; }
 }
