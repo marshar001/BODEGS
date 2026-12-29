@@ -418,6 +418,26 @@
     .cf-no { background: rgba(23,59,50,.08); color: var(--text); }
     .cf-yes { background: var(--deep-green); color: #fff; }
     .cf-yes.danger { background: #a3392f; }
+    .dl-box { text-align: left; max-height: 86vh; overflow-y: auto; }
+    .dl-box h3, .dl-box > p { text-align: center; }
+    .dl-opts { display: grid; gap: 8px; margin: 0 0 12px; }
+    .dl-opt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(23,59,50,.06); border: 2px solid transparent; font: 14px Arial, sans-serif; color: var(--text); cursor: pointer; text-align: left; width: 100%; }
+    .dl-opt i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted); }
+    .dl-opt.on { border-color: #a3392f; background: rgba(163,57,47,.08); }
+    .dl-opt.on i { border-color: #a3392f; background: radial-gradient(#a3392f 45%, transparent 50%); }
+    .dl-text, .dl-pass { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1.5px solid rgba(23,59,50,.2); background: #fff; color: #111; font: 15px Arial, sans-serif; margin: 0 0 6px; }
+    .dl-text { min-height: 74px; resize: vertical; }
+    .dl-check { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin: 0 0 8px; border-radius: 14px; background: rgba(23,59,50,.06); font: 14px/1.4 Arial, sans-serif; color: var(--text); }
+    .dl-check b { display: block; font-size: 14px; }
+    .dl-check small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+    .dl-check .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 13px Arial, sans-serif; color: #fff; background: #2e8b57; }
+    .dl-check.bad .tick { background: #a3392f; }
+    .dl-check.bad { background: rgba(163,57,47,.08); }
+    [data-theme="dark"] .dl-check { background: rgba(255,255,255,.07); color: #eee; }
+    .dl-err { min-height: 18px; margin: 0 0 10px; font-size: 13px; color: #a3392f; text-align: center; }
+    .dl-box .cf-yes[disabled] { opacity: .45; }
+    [data-theme="dark"] .dl-opt { background: rgba(255,255,255,.07); color: #eee; }
+    [data-theme="dark"] .dl-text, [data-theme="dark"] .dl-pass { background: #1c2723; color: #f1f1f1; border-color: rgba(255,255,255,.18); }
 
     /* feedback */
     .fb-stars { display: flex; gap: 8px; margin: 6px 0 14px; }
@@ -759,6 +779,20 @@
       <div class="cf-btns">
         <button type="button" class="cf-no" id="cfNo">Cancel</button>
         <button type="button" class="cf-yes" id="cfYes">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE ACCOUNT: reason + password -->
+  <div class="cf-back" id="dlBack" hidden>
+    <div class="cf-box dl-box" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+      <h3 id="dlTitle"></h3>
+      <p id="dlText"></p>
+      <div id="dlBody"></div>
+      <div class="dl-err" id="dlErr"></div>
+      <div class="cf-btns">
+        <button type="button" class="cf-no" id="dlNo">Cancel</button>
+        <button type="button" class="cf-yes danger" id="dlYes">Continue</button>
       </div>
     </div>
   </div>
@@ -1316,6 +1350,46 @@
         window.location.href = "index.html";
       }
 
+      const DELETE_REASONS = [
+        "I do not use BODEGS anymore",
+        "I found a better place to shop",
+        "I had a bad experience with an order",
+        "I am worried about my privacy",
+        "I get too many messages",
+        "Other"
+      ];
+
+      /* one step of the delete flow: resolves with {ok:true, ...} or {ok:false} */
+      function deleteStep(opts) {
+        return new Promise(function (resolve) {
+          const back = document.getElementById("dlBack");
+          const body = document.getElementById("dlBody");
+          const yes = document.getElementById("dlYes");
+          const no = document.getElementById("dlNo");
+          const err = document.getElementById("dlErr");
+          document.getElementById("dlTitle").textContent = opts.title;
+          document.getElementById("dlText").textContent = opts.text;
+          body.innerHTML = "";
+          err.textContent = "";
+          yes.textContent = opts.yesLabel;
+          yes.disabled = false;
+          opts.build(body, function (okToGo) { yes.disabled = !okToGo; });
+          back.hidden = false;
+          function done(v) {
+            back.hidden = true;
+            yes.onclick = null; no.onclick = null;
+            resolve(v);
+          }
+          yes.onclick = async function () {
+            err.textContent = "";
+            yes.disabled = true;
+            const r = await opts.submit(function (m) { err.textContent = m; });
+            if (r) done(r); else yes.disabled = false;
+          };
+          no.onclick = function () { done(null); };
+        });
+      }
+
       async function confirmedDelete() {
         const ok = await confirmBox(
           "Delete your account?",
@@ -1323,6 +1397,147 @@
           "Delete account", true
         );
         if (!ok) return;
+
+        /* step 1b: is everything settled? */
+        let blockers = null;
+        try {
+          const r = await sb.rpc("my_deletion_blockers");
+          if (r.error) throw r.error;
+          blockers = r.data || {};
+        } catch (error) {
+          toast("Could not check your account right now. Please try again.");
+          return;
+        }
+        const nOrders = Number(blockers.open_orders || 0);
+        const nReturns = Number(blockers.open_returns || 0);
+        const blocked = nOrders > 0 || nReturns > 0;
+        const go = await deleteStep({
+          title: blocked ? "Please finish these first" : "Your account is settled",
+          text: blocked
+            ? "We cannot delete your account while something is still open."
+            : "Nothing is open on your account. Next we will ask a few quick questions.",
+          yesLabel: blocked ? "View my orders" : "Continue",
+          build: function (body, setReady) {
+            function row(bad, title, note) {
+              body.appendChild(el("div", { class: "dl-check" + (bad ? " bad" : "") }, [
+                el("span", { class: "tick", text: bad ? "!" : "\u2713" }),
+                el("div", {}, [el("b", { text: title }), el("small", { text: note })])
+              ]));
+            }
+            row(nOrders > 0, "Orders complete",
+              nOrders > 0
+                ? nOrders + (nOrders === 1 ? " order is" : " orders are") + " still on the way. Wait until you receive and confirm it."
+                : "You have no orders still on the way.");
+            row(nReturns > 0, "Returns and refunds settled",
+              nReturns > 0
+                ? nReturns + (nReturns === 1 ? " problem or return is" : " problems or returns are") + " still being handled, or a refund is not paid yet."
+                : "You have no open returns or refunds.");
+            row(false, "Ownership", "You will confirm with your password at the end.");
+            setReady(true);
+          },
+          submit: async function () { return { ok: true }; }
+        });
+        if (!go) return;
+        if (blocked) { window.location.href = "orders.html"; return; }
+
+        /* step 2: why are you leaving */
+        let chosen = "";
+        let noteBox = null;
+        const why = await deleteStep({
+          title: "Why are you leaving?",
+          text: "Please tell us. It helps us make BODEGS better.",
+          yesLabel: "Continue",
+          build: function (body, setReady) {
+            const list = el("div", { class: "dl-opts" });
+            DELETE_REASONS.forEach(function (label) {
+              const b = el("button", { type: "button", class: "dl-opt" }, [el("i"), el("span", { text: label })]);
+              b.addEventListener("click", function () {
+                chosen = label;
+                Array.prototype.forEach.call(list.children, function (c) { c.classList.remove("on"); });
+                b.classList.add("on");
+                setReady(true);
+              });
+              list.appendChild(b);
+            });
+            body.appendChild(list);
+            noteBox = el("textarea", { class: "dl-text", maxlength: "500", placeholder: "Anything else you would like to tell us? (optional)" });
+            body.appendChild(noteBox);
+            setReady(false);
+          },
+          submit: async function () { return { reason: chosen, note: (noteBox.value || "").trim() }; }
+        });
+        if (!why) return;
+
+        /* who is signed in, and do they have a password? */
+        let authUser = null;
+        try {
+          const got = await sb.auth.getUser();
+          authUser = got && got.data && got.data.user;
+        } catch (error) {}
+        if (!authUser) { toast("Please sign in again and try once more."); return; }
+        const providers = (authUser.app_metadata && authUser.app_metadata.providers) || [];
+        const hasPassword = providers.indexOf("email") !== -1 && !!authUser.email;
+
+        /* step 3: confirm it is really them */
+        let passBox = null;
+        const sure = await deleteStep({
+          title: hasPassword ? "Enter your password" : "Type DELETE to confirm",
+          text: hasPassword
+            ? "For your safety, please enter your password to delete your account."
+            : "You signed in with Google, so there is no password. Type DELETE to confirm.",
+          yesLabel: "Delete",
+          build: function (body, setReady) {
+            passBox = el("input", {
+              class: "dl-pass",
+              type: hasPassword ? "password" : "text",
+              placeholder: hasPassword ? "Your password" : "DELETE",
+              autocomplete: hasPassword ? "current-password" : "off",
+              autocapitalize: "off"
+            });
+            passBox.addEventListener("input", function () { setReady(passBox.value.length > 0); });
+            body.appendChild(passBox);
+            setReady(false);
+          },
+          submit: async function (showError) {
+            const typed = passBox.value;
+            if (hasPassword) {
+              try {
+                const r = await sb.auth.signInWithPassword({ email: authUser.email, password: typed });
+                if (r.error) {
+                  showError(/rate|too many/i.test(r.error.message || "") ? "Too many tries. Please wait a minute." : "That password is not right.");
+                  return null;
+                }
+              } catch (error) {
+                showError("Could not check the password. Check your internet and try again.");
+                return null;
+              }
+            } else if (typed.trim().toUpperCase() !== "DELETE") {
+              showError("Please type the word DELETE.");
+              return null;
+            }
+            return { ok: true };
+          }
+        });
+        if (!sure) return;
+
+        /* check again, in case something changed while the pop-ups were open */
+        try {
+          const r2 = await sb.rpc("my_deletion_blockers");
+          const d2 = (r2 && r2.data) || {};
+          if (r2.error || Number(d2.open_orders || 0) > 0 || Number(d2.open_returns || 0) > 0) {
+            toast("Something is still open on your account, so it was not deleted.");
+            return;
+          }
+        } catch (error) {
+          toast("Could not check your account right now. Please try again.");
+          return;
+        }
+
+        /* save the reason (never blocks the deletion) */
+        try {
+          await sb.from("account_deletion_feedback").insert({ user_id: authUser.id, reason: why.reason, note: why.note || null });
+        } catch (error) {}
+
         try {
           const res = await sb.rpc("request_account_deletion");
           if (res.error) throw res.error;
@@ -1331,8 +1546,7 @@
           return;
         }
         try {
-          const got = await sb.auth.getUser();
-          if (got && got.data && got.data.user) await sb.storage.from("avatars").remove([got.data.user.id + "/avatar.jpg"]);
+          await sb.storage.from("avatars").remove([authUser.id + "/avatar.jpg"]);
         } catch (error) {}
         await endSession();
         remove(KEY_USER);
