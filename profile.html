@@ -1496,15 +1496,27 @@
             });
             passBox.addEventListener("input", function () { setReady(passBox.value.length > 0); });
             body.appendChild(passBox);
+            if (hasPassword) {
+              body.appendChild(el("div", { id: "dlCaptcha", style: "display:flex;justify-content:center;margin:6px 0 4px;" }));
+              try { showCaptcha("dlCaptcha"); } catch (error) {}
+            }
             setReady(false);
           },
           submit: async function (showError) {
             const typed = passBox.value;
             if (hasPassword) {
+              const token = (typeof captchaToken === "function") ? captchaToken() : "";
+              if (!token) { showError("Please wait a moment while we check that you are not a robot."); return null; }
               try {
-                const r = await sb.auth.signInWithPassword({ email: authUser.email, password: typed });
+                const r = await sb.auth.signInWithPassword({ email: authUser.email, password: typed, options: { captchaToken: token } });
+                try { resetCaptcha(); } catch (error) {}
                 if (r.error) {
-                  showError(/rate|too many/i.test(r.error.message || "") ? "Too many tries. Please wait a minute." : "That password is not right.");
+                  const m = String(r.error.message || "");
+                  showError(
+                    /captcha/i.test(m) ? "The robot check did not pass. Please wait a moment and try again." :
+                    /rate|too many/i.test(m) ? "Too many tries. Please wait a minute." :
+                    "That password is not right."
+                  );
                   return null;
                 }
               } catch (error) {
