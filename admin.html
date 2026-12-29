@@ -4,10 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>
-    // Wide view (default) shows the full desktop-style admin even on a phone. The swap button switches back to the phone view.
+    // Shows the full desktop-style admin even on a phone.
     (function () {
       var wide = true;
-      try { wide = localStorage.getItem("adminView") !== "phone"; } catch (e) {}
       var narrow = Math.min(window.screen.width || 9999, window.innerWidth || 9999) < 1000;
       window.__adminWide = wide;
       if (wide && narrow) {
@@ -30,7 +29,11 @@
     .top { justify-content: flex-start; }
     .top h1 { flex: 1; }
     .menubtn { flex: none; width: 40px; height: 40px; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; cursor: pointer; padding: 0; }
-    .menubtn i { display: block; width: 18px; height: 2px; background: var(--ink); border-radius: 2px; }
+    .menubtn i { display: block; width: 18px; height: 2px; background: var(--ink); border-radius: 2px; transition: transform .3s cubic-bezier(.4,0,.2,1), opacity .2s ease, filter .3s ease; }
+    .menubtn.moving i { filter: blur(1.2px); }
+    .menubtn.open i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    .menubtn.open i:nth-child(2) { opacity: 0; transform: scaleX(.2); }
+    .menubtn.open i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
     #scrim { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 20; }
     .drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 80%; max-width: 300px; background: #fff; z-index: 21; padding: 18px 12px; transform: translateX(-105%); transition: transform .22s ease; overflow-y: auto; box-shadow: 2px 0 14px rgba(0,0,0,.15); }
     .drawer.open { transform: none; }
@@ -157,24 +160,20 @@
     #toast { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 440px; margin: 0 auto; padding: 13px 15px; border-radius: 12px; font-size: 14px; background: #111; color: #fff; z-index: 9; }
     #toast.err { background: var(--red); }
 
-    /* ---- desktop / landscape: permanent side menu and wider pages ---- */
-    .swapbtn { flex: none; width: 34px; height: 34px; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; color: var(--ink); }
-    .swapbtn svg { width: 18px; height: 18px; }
-    .drawer .dhead { display: flex; align-items: center; justify-content: space-between; margin: 4px 8px 14px; }
-    .drawer .dhead h3 { margin: 0; }
-    @media (min-width: 760px) { .top .swapbtn { display: none; } }
+    /* ---- wide screens: the menu pushes the page aside instead of covering it ---- */
     @media (min-width: 760px) {
-      .menubtn, #scrim { display: none !important; }
-      .drawer { transform: none; width: 240px; max-width: none; box-shadow: none; border-right: 1px solid var(--line); }
-      header, main { margin-left: 240px; }
+      #scrim { display: none !important; }
+      .drawer { width: 240px; max-width: none; box-shadow: none; border-right: 1px solid var(--line); }
+      header, main { transition: margin-left .22s ease; }
+      body.sb-open header { margin-left: 240px; }
       header { padding: 14px 28px; }
-      main { max-width: 1180px; margin: 0 auto 0 240px; padding: 22px 28px 70px; }
+      main { max-width: 1180px; margin: 0 auto; padding: 22px 28px 70px; }
+      body.sb-open main { margin: 0 auto 0 240px; }
       #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 14px; align-items: start; }
       #list > :not(.app) { grid-column: 1 / -1; }
       #list > .app { margin-bottom: 0; }
       .tiles { grid-template-columns: repeat(4, 1fr); }
       .seg { max-width: 620px; }
-      #toast { left: 256px; }
     }
   </style>
 <script>
@@ -199,7 +198,6 @@
   <div class="top">
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
     <h1 id="title">Home</h1>
-    <button type="button" class="swapbtn" id="swapBtn" aria-label="Switch between wide view and phone view" title="Switch view"></button>
     <a href="profile.html">Profile</a>
   </div>
   <div id="attn" hidden></div>
@@ -227,7 +225,7 @@
 </header>
 <div id="scrim" hidden></div>
 <nav class="drawer" id="tabs" aria-label="Admin menu" hidden>
-  <div class="dhead"><h3>BODEGS Admin</h3><button type="button" class="swapbtn" id="swapBtn2" aria-label="Switch between wide view and phone view" title="Switch view"></button></div>
+  <div class="dhead"><h3>BODEGS Admin</h3></div>
   <button type="button" class="tab on" data-status="home">Home</button>
   <button type="button" class="tab" data-status="hub">Hub <span class="cnt" id="cHub"></span></button>
   <button type="button" class="tab" data-status="pending">Approve sellers <span class="cnt" id="cPending"></span></button>
@@ -941,9 +939,16 @@
   function nairaFull(n) { return "₦" + Math.round(Number(n) || 0).toLocaleString("en-NG"); }
   function mb(b) { b = Number(b) || 0; return b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : (b / 1048576).toFixed(1) + " MB"; }
 
+  const BIG_SCREEN = (window.screen && window.screen.width >= 1000);
   function openDrawer(open) {
     $("tabs").classList.toggle("open", open);
     $("scrim").hidden = !open;
+    document.body.classList.toggle("sb-open", open);
+    const mb = $("menuBtn");
+    mb.classList.add("moving");
+    mb.classList.toggle("open", open);
+    setTimeout(() => mb.classList.remove("moving"), 220);
+    mb.setAttribute("aria-label", open ? "Close menu" : "Menu");
   }
   $("menuBtn").addEventListener("click", () => openDrawer(!$("tabs").classList.contains("open")));
   $("scrim").addEventListener("click", () => openDrawer(false));
@@ -1774,25 +1779,11 @@
     shown.forEach((a) => list.appendChild(card(a)));
   }
 
-  /* ---------- swap between wide view and phone view ---------- */
-  (function () {
-    const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>';
-    ["swapBtn", "swapBtn2"].forEach((id) => {
-      const b = document.getElementById(id);
-      if (!b) return;
-      b.innerHTML = ICON;
-      b.addEventListener("click", () => {
-        try { localStorage.setItem("adminView", window.__adminWide ? "phone" : "wide"); } catch (e) {}
-        location.reload();
-      });
-    });
-  })();
-
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       status = tab.dataset.status;
       document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t === tab));
-      openDrawer(false);
+      if (!BIG_SCREEN) openDrawer(false);
       window.scrollTo(0, 0);
       load();
     });
@@ -1808,6 +1799,7 @@
       return;
     }
     $("tabs").hidden = false;
+    if (BIG_SCREEN) openDrawer(true);
     // Stay on the same section after a refresh.
     const want = (location.hash || "").slice(1);
     if (want && TITLES[want] && want !== "home") { status = want; }
