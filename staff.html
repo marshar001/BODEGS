@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Staff sign in · BODEGS</title>
+  <style>
+    :root { --g1: #CFE1B9; --g2: #98A77C; --g3: #728156; --bg: #E6EFDB; --ink: #111; --muted: #5f6b50; --red: #b3261e; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
+    body { min-height: 100vh; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .box { width: 100%; max-width: 400px; background: #F3F8EC; border-radius: 28px; padding: 28px 22px; box-shadow: 0 14px 40px rgba(0,0,0,.08); }
+    .logo { width: 48px; height: 48px; border-radius: 16px; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; margin: 0 auto 14px; }
+    h1 { margin: 0 0 6px; text-align: center; font-size: 26px; }
+    .sub { margin: 0 0 22px; text-align: center; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+    label { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+    .field { position: relative; margin-bottom: 16px; }
+    .field input { width: 100%; height: 52px; padding: 0 14px; border: 1.5px solid rgba(114,129,86,.4); border-radius: 16px; background: #fff; font: inherit; font-size: 16px; color: #111; }
+    .field input:focus { outline: none; border-color: var(--g3); box-shadow: 0 0 0 3px rgba(114,129,86,.18); }
+    .field.eyed input { padding-right: 56px; }
+    .eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .go { width: 100%; height: 54px; border: 0; border-radius: 18px; background: var(--g3); color: #fff; font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+    .go:disabled { opacity: .6; }
+    .msg { margin: 0 0 14px; padding: 11px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.4; background: #fdecea; color: var(--red); }
+    .msg.ok { background: #e6f4ea; color: #1f6f43; }
+    #cfbox { display: flex; justify-content: center; margin: 0 0 14px; }
+    .fine { margin: 18px 0 0; text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="logo">B</div>
+    <h1>Staff sign in</h1>
+    <p class="sub">Use the name and password you were given. Your sign-in time is recorded.</p>
+    <div class="msg" id="msg" hidden></div>
+    <form id="form" autocomplete="on">
+      <div class="field"><label for="nm">Your name</label><input id="nm" type="text" autocomplete="username" autocapitalize="words" required></div>
+      <div class="field eyed"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye" aria-label="Show password" style="top:calc(50% + 11px)">Show</button></div>
+      <div id="cfbox"></div>
+      <button class="go" id="go" type="submit">Sign in</button>
+    </form>
+    <p class="fine">Not staff? <a href="login.html">Customer sign in</a><br>Forgot your password? Ask the owner to reset it.</p>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    function say(text, ok) { const m = $("msg"); m.textContent = text; m.classList.toggle("ok", !!ok); m.hidden = !text; }
+    // Same rule as the database: the name becomes a hidden login address.
+    function staffEmail(name) {
+      const slug = String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, ".").replace(/^\.+|\.+$/g, "");
+      return slug + "@staff.bodegs.ng";
+    }
+    $("eye").addEventListener("click", () => {
+      const show = $("pw").type === "password";
+      $("pw").type = show ? "text" : "password";
+      $("eye").textContent = show ? "Hide" : "Show";
+    });
+    showCaptcha("cfbox");
+    $("form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      say("");
+      const name = $("nm").value.trim(), pw = $("pw").value;
+      if (!name || !pw) { say("Type your name and password."); return; }
+      if (!captchaToken()) { say("Please wait a moment while we check that you are not a robot."); return; }
+      $("go").disabled = true;
+      try {
+        const r = await sb.auth.signInWithPassword({ email: staffEmail(name), password: pw, options: { captchaToken: captchaToken() } });
+        resetCaptcha();
+        if (r.error) {
+          const m = String(r.error.message || "");
+          say(/captcha/i.test(m) ? "The robot check did not pass. Wait a moment and try again." : /rate|too many/i.test(m) ? "Too many tries. Please wait a minute." : "That name or password is not right.");
+          $("go").disabled = false; return;
+        }
+        const me = await sb.rpc("staff_me");
+        if (me.error || !me.data) {
+          await sb.auth.signOut();
+          say("This staff account is switched off or does not exist. Ask the owner.");
+          $("go").disabled = false; return;
+        }
+        say("Welcome, " + me.data.name + ".", true);
+        location.href = "admin.html#hub";
+      } catch (e) {
+        say("Could not sign in. Check your internet and try again.");
+        $("go").disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

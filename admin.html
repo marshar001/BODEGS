@@ -220,6 +220,23 @@
       .home > .tiles { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); gap: 12px; }
       .home > .c-cap { grid-column: 1 / -1; }
     }
+
+    /* ---- profile picture + drop-down ---- */
+    body.is-staff .owner-only { display: none !important; }
+    .who { position: relative; flex: none; }
+    .avatar { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 4px; border: 0; background: var(--card); border-radius: 99px; cursor: pointer; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .avatar span { width: 32px; height: 32px; border-radius: 50%; background: var(--g3); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+    .whomenu { position: absolute; right: 0; top: 48px; z-index: 40; min-width: 210px; background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 14px 40px rgba(0,0,0,.18); }
+    .whomenu .whoname { padding: 8px 10px 0; font-weight: 800; font-size: 15px; }
+    .whomenu .whorole { padding: 0 10px 8px; font-size: 12.5px; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+    .whomenu a, .whomenu button { display: block; width: 100%; text-align: left; padding: 10px; border: 0; background: none; border-radius: 10px; font: inherit; font-size: 14px; color: var(--ink); text-decoration: none; cursor: pointer; }
+    .whomenu a:hover, .whomenu button:hover { background: rgba(114,129,86,.14); }
+    .whomenu #whoOut { color: #b3261e; font-weight: 700; }
+    .staffrow { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+    .staffrow:first-of-type { border-top: 0; }
+    .staffrow small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--g1); color: #2f3a22; }
+    .pill.on { background: #d9f2d0; color: #1f6f43; } .pill.off { background: #eee; color: #666; } .pill.idle { background: #fff1d6; color: #8a5a00; }
   </style>
 <script>
   // Shows any page error on screen, so a stuck page tells us why.
@@ -243,7 +260,16 @@
   <div class="top">
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
     <h1 id="title">Home</h1>
-    <a href="profile.html">Profile</a>
+    <div class="who" id="who" hidden>
+      <button type="button" class="avatar" id="avatarBtn" aria-haspopup="true" aria-expanded="false"><span id="avatarLetter">A</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="whomenu" id="whoMenu" hidden>
+        <div class="whoname" id="whoName"></div>
+        <div class="whorole" id="whoRole"></div>
+        <a href="profile.html" id="whoProfile">My customer profile</a>
+        <button type="button" id="whoPw">Change password</button>
+        <button type="button" id="whoOut">Log out</button>
+      </div>
+    </div>
   </div>
   <div id="attn" hidden></div>
   <div class="seg" id="prodSeg" hidden style="margin:10px 0 0">
@@ -271,7 +297,7 @@
 <div id="scrim" hidden></div>
 <nav class="drawer" id="tabs" aria-label="Admin menu" hidden>
   <div class="dhead"><h3>BODEGS Admin</h3></div>
-  <button type="button" class="tab on" data-status="home">Home</button>
+  <button type="button" class="tab on owner-only" data-status="home">Home</button>
   <button type="button" class="tab" data-status="hub">Hub <span class="cnt" id="cHub"></span></button>
   <button type="button" class="tab" data-status="pending">Approve sellers <span class="cnt" id="cPending"></span></button>
   <button type="button" class="tab" data-status="products">Product approval <span class="cnt" id="cProd"></span></button>
@@ -279,10 +305,11 @@
   <button type="button" class="tab" data-status="payments">Payment issues <span class="cnt" id="cPay"></span></button>
   <button type="button" class="tab" data-status="news">Announcements</button>
   <button type="button" class="tab" data-status="feedback">Feedback</button>
-  <div class="sep"></div>
-  <button type="button" class="tab" data-status="sellers">Sellers</button>
-  <div class="sep"></div>
-  <button type="button" class="tab" data-status="costs">Costs</button>
+  <div class="sep owner-only"></div>
+  <button type="button" class="tab owner-only" data-status="sellers">Sellers</button>
+  <div class="sep owner-only"></div>
+  <button type="button" class="tab owner-only" data-status="costs">Costs</button>
+  <button type="button" class="tab owner-only" data-status="staff">Staff</button>
 </nav>
 
 <main id="list"><p class="note">Checking access...</p></main>
@@ -294,7 +321,9 @@
   const $ = (id) => document.getElementById(id);
   let status = "home";
   let adminName = "";
-  const TITLES = { home: "Home", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", news: "Announcements", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs", feedback: "Feedback" };
+  let isStaff = false, staffSid = null, whoFull = "";
+  const OWNER_ONLY = ["home", "sellers", "costs", "staff"];
+  const TITLES = { home: "Home", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", news: "Announcements", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs", feedback: "Feedback", staff: "Staff" };
   let ownerBoutiques = {};
 
   function toast(text, isError) {
@@ -1005,7 +1034,7 @@
   }
 
   async function refreshAttn() {
-    const { data, error } = await sb.rpc("admin_dashboard");
+    const { data, error } = await sb.rpc(isStaff ? "admin_attention" : "admin_dashboard");
     if (error || !data) return null;
     lastDash = data;
     const set = (id, n) => { $(id).textContent = n ? String(n) : ""; };
@@ -1236,6 +1265,162 @@
     cap.appendChild(meter("Database", Number(d.db_bytes), LIMITS.db, mb(d.db_bytes) + " of " + mb(LIMITS.db)));
     cap.appendChild(meter("File storage (photos)", Number(d.storage_bytes), LIMITS.storage, mb(d.storage_bytes) + " of " + mb(LIMITS.storage)));
     cap.appendChild(meter("Accounts", Number(d.accounts_total), LIMITS.accounts, d.accounts_total + " of " + LIMITS.accounts.toLocaleString("en-NG")));
+
+    // Staff activity (owner only)
+    const act = el("div", "card c-cap"); home.appendChild(act);
+    act.appendChild(el("h2", "", "Staff activity"));
+    const actBody = el("div"); act.appendChild(actBody);
+    actBody.appendChild(el("p", "cap", "Loading..."));
+    sb.rpc("admin_staff_activity", { p_limit: 10 }).then(({ data: rows, error: er }) => {
+      actBody.textContent = "";
+      if (er) { actBody.appendChild(el("p", "cap", "Run staff_1.sql in Supabase to switch staff accounts on.")); return; }
+      renderActivity(actBody, rows || []);
+      const mb = el("button", "btn go", "Manage staff"); mb.type = "button"; mb.style.marginTop = "10px";
+      mb.addEventListener("click", () => goTo("staff"));
+      actBody.appendChild(mb);
+    });
+  }
+
+  function fmtDT(v) { if (!v) return ""; const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
+  function renderActivity(box, rows) {
+    if (!rows.length) { box.appendChild(el("p", "cap", "No staff sign-ins yet.")); return; }
+    rows.forEach((r) => {
+      const row = el("div", "staffrow");
+      const left = el("div"); left.appendChild(el("b", "", r.display_name));
+      const out = r.state === "online" ? "Still signed in" : ("Signed out " + fmtDT(r.logout_at) + (r.state === "idle" ? " (inactive)" : r.state === "turned off" ? " (turned off)" : ""));
+      left.appendChild(el("small", "", "In " + fmtDT(r.login_at) + " · " + out));
+      row.appendChild(left);
+      row.appendChild(el("span", "pill " + (r.state === "online" ? "on" : r.state === "idle" ? "idle" : "off"), r.state === "online" ? "Online" : "Out"));
+      box.appendChild(row);
+    });
+  }
+
+  // ---------- Staff tab (owner only) ----------
+  async function loadStaff() {
+    const list = $("list"); list.textContent = "";
+    const add = el("div", "card"); list.appendChild(add);
+    add.appendChild(el("h2", "", "Add a staff member"));
+    add.appendChild(el("p", "cap", "Staff sign in at bodegs.ng/staff.html with their name and the first password you set. They must change it the first time. Tell them the password in person or by call, never in a group chat."));
+    const nm = el("input"); nm.placeholder = "Staff name, for example Ada Obi"; nm.maxLength = 30;
+    const pw = el("input"); pw.placeholder = "First password (at least 8 characters)"; pw.type = "text"; pw.autocomplete = "off";
+    [nm, pw].forEach((x) => { x.style.cssText = inputStyle + ";width:100%;margin:6px 0;box-sizing:border-box"; add.appendChild(x); });
+    const go = el("button", "btn go", "Create staff"); go.type = "button"; go.style.marginTop = "6px"; add.appendChild(go);
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      const { data, error } = await sb.rpc("admin_create_staff", { p_name: nm.value, p_password: pw.value });
+      go.disabled = false;
+      if (error) { toast(/function|schema cache|does not exist/i.test(error.message) ? "Run staff_1.sql in Supabase first." : error.message, true); return; }
+      if (data && data.error) { toast({ bad_name: "Use a name with letters and numbers only (2 to 30 characters).", short_password: "The password needs at least 8 characters.", name_taken: "A staff member with that name already exists." }[data.error] || data.error, true); return; }
+      toast("Created. Give " + data.name + " the password you typed.");
+      loadStaff();
+    });
+
+    const members = el("div", "card"); list.appendChild(members);
+    members.appendChild(el("h2", "", "Your team"));
+    const mBody = el("div"); members.appendChild(mBody);
+    const act = el("div", "card"); list.appendChild(act);
+    act.appendChild(el("h2", "", "Sign-in log"));
+    const aBody = el("div"); act.appendChild(aBody);
+
+    const m = await sb.rpc("admin_staff_list");
+    if (m.error) { mBody.appendChild(el("p", "cap", "Run staff_1.sql in Supabase to switch staff accounts on.")); return; }
+    if (!m.data.length) mBody.appendChild(el("p", "cap", "No staff yet."));
+    m.data.forEach((r) => {
+      const row = el("div", "staffrow");
+      const left = el("div"); left.appendChild(el("b", "", r.display_name));
+      left.appendChild(el("small", "", (r.active ? (r.online ? "Online now" : "Last active " + (fmtDT(r.last_seen) || "never")) : "Turned off") + (r.must_change_password ? " · has not changed the first password" : "")));
+      row.appendChild(left);
+      const btns = el("div"); btns.style.cssText = "display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end";
+      const rp = el("button", "btn", "Reset password"); rp.type = "button";
+      rp.addEventListener("click", async () => {
+        const np = window.prompt("Type a new first password for " + r.display_name + " (at least 8 characters):");
+        if (!np) return;
+        const x = await sb.rpc("admin_reset_staff_password", { p_user: r.user_id, p_password: np });
+        if (x.error || (x.data && x.data.error)) { toast(x.error ? x.error.message : "The password needs at least 8 characters.", true); return; }
+        toast("Password reset. They must change it when they sign in."); loadStaff();
+      });
+      const tg = el("button", "btn", r.active ? "Turn off" : "Turn on"); tg.type = "button";
+      tg.addEventListener("click", async () => {
+        if (r.active && !window.confirm("Turn off " + r.display_name + "? They are signed out and cannot sign in.")) return;
+        const x = await sb.rpc("admin_set_staff_active", { p_user: r.user_id, p_active: !r.active });
+        if (x.error) { toast(x.error.message, true); return; }
+        loadStaff();
+      });
+      btns.appendChild(rp); btns.appendChild(tg); row.appendChild(btns); mBody.appendChild(row);
+    });
+    const a = await sb.rpc("admin_staff_activity", { p_limit: 100 });
+    if (a.error) { aBody.appendChild(el("p", "cap", "Could not load the log.")); return; }
+    renderActivity(aBody, a.data || []);
+  }
+
+  // ---------- who is signed in: profile picture, drop-down, staff sign-in tracking ----------
+  function askNewPassword(forced) {
+    const back = el("div"); back.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px";
+    const box = el("div"); box.style.cssText = "background:#fff;color:#111;width:100%;max-width:380px;border-radius:20px;padding:18px;box-sizing:border-box";
+    box.appendChild(Object.assign(el("h3", "", forced ? "Choose your own password" : "Change password"), { style: "margin:0 0 6px;font-size:18px" }));
+    box.appendChild(el("p", "sub", forced ? "The owner set your first password. Please choose a new one that only you know." : "Type a new password."));
+    const css = "width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:15px;box-sizing:border-box;margin:5px 0;background:#fff;color:#111";
+    const p1 = el("input"); p1.type = "password"; p1.placeholder = "New password (at least 8 characters)"; p1.style.cssText = css; p1.autocomplete = "new-password";
+    const p2 = el("input"); p2.type = "password"; p2.placeholder = "Type it again"; p2.style.cssText = css; p2.autocomplete = "new-password";
+    const err = el("p", "sub"); err.style.color = "#b3261e"; err.style.minHeight = "18px";
+    const row = el("div"); row.style.cssText = "display:flex;gap:8px";
+    const save = el("button", "btn go", "Save password"); save.type = "button"; save.style.flex = "1";
+    row.appendChild(save);
+    if (!forced) { const c = el("button", "btn", "Cancel"); c.type = "button"; c.addEventListener("click", () => back.remove()); row.appendChild(c); }
+    [p1, p2, err, row].forEach((x) => box.appendChild(x));
+    save.addEventListener("click", async () => {
+      err.textContent = "";
+      if (p1.value.length < 8) { err.textContent = "Use at least 8 characters."; return; }
+      if (p1.value !== p2.value) { err.textContent = "The two passwords are not the same."; return; }
+      save.disabled = true;
+      const r = await sb.auth.updateUser({ password: p1.value });
+      if (r.error) { err.textContent = /same|different/i.test(r.error.message) ? "Choose a password different from the old one." : "Could not save: " + r.error.message; save.disabled = false; return; }
+      try { await sb.rpc("staff_password_changed"); } catch (e) {}
+      back.remove(); toast("Password saved.");
+    });
+    back.appendChild(box); document.body.appendChild(back);
+    setTimeout(() => p1.focus(), 50);
+  }
+
+  async function staffLogout(reason, serverEnded) {
+    try { if (staffSid && !serverEnded) await sb.rpc("staff_session_end", { p_id: staffSid, p_reason: reason }); } catch (e) {}
+    try { await sb.auth.signOut(); } catch (e) {}
+    location.href = "staff.html";
+  }
+
+  async function startStaffSession(mustChange) {
+    try { const r = await sb.rpc("staff_session_start"); if (!r.error) staffSid = r.data; } catch (e) {}
+    let lastAct = Date.now();
+    ["click", "keydown", "touchstart", "scroll"].forEach((ev) => window.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+    setInterval(async () => {
+      if (!staffSid) return;
+      if (Date.now() - lastAct > 30 * 60 * 1000) { await staffLogout("idle"); return; }
+      if (Date.now() - lastAct < 90 * 1000) {
+        const r = await sb.rpc("staff_heartbeat", { p_id: staffSid });
+        if (r.error || r.data === "ended") { await staffLogout("idle", true); }
+      }
+    }, 60 * 1000);
+    if (mustChange) askNewPassword(true);
+  }
+
+  function setupWho(name, roleText) {
+    $("who").hidden = false;
+    $("avatarLetter").textContent = (name || "A").trim().charAt(0).toUpperCase();
+    $("whoName").textContent = name || "Admin";
+    $("whoRole").textContent = roleText;
+    $("whoProfile").hidden = isStaff;
+    $("whoPw").hidden = !isStaff;
+    const menu = $("whoMenu"), btn = $("avatarBtn");
+    const set = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); set(menu.hidden); });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) set(false); });
+    $("whoPw").addEventListener("click", () => { set(false); askNewPassword(false); });
+    $("whoOut").addEventListener("click", async () => {
+      set(false);
+      if (isStaff) { await staffLogout("manual"); return; }
+      try { await sb.auth.signOut(); } catch (e) {}
+      location.href = "login.html";
+    });
   }
 
   async function loadCosts() {
@@ -1311,6 +1496,7 @@
   const inputStyle = "padding:10px;font:inherit;font-size:14px;border:1.5px solid var(--line);border-radius:10px;min-width:0";
 
   function pricingBlock(p, box) {
+    if (isStaff) return;
     const wrap = el("div", "evid"); wrap.style.marginTop = "8px";
     const line = (t) => { const d = el("div"); d.textContent = t; wrap.appendChild(d); };
     const promoOn = Number(p.discount_percent) > 0 && p.promo_start && p.promo_end;
@@ -1817,6 +2003,7 @@
   }
 
   async function load() {
+    if (isStaff && OWNER_ONLY.indexOf(status) !== -1) status = "hub";
     note("Loading...");
     try { history.replaceState(null, "", "#" + status); } catch (e) {}
     if (status === "home") {
@@ -1834,6 +2021,7 @@
     if (status !== "home") refreshAttn();
     if (status === "home") { return loadHome(); }
     if (status === "costs") { return loadCosts(); }
+    if (status === "staff") { return loadStaff(); }
     if (status === "hub") { return loadHub(); }
     if (status === "reports") { return loadReports(); }
     if (status === "products") { return loadProducts(); }
@@ -1878,6 +2066,7 @@
       news: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
       feedback: '<path d="M4 5h16v11H9l-5 4z"/>',
       sellers: '<path d="M4 9 5.5 4h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 11v9h14v-9"/>',
+      staff: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.7 3.3-5.5 6.5-5.5s5.8 1.8 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18 14.8c2 .6 3.2 2.3 3.5 5.2"/>',
       costs: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
     };
     document.querySelectorAll(".tab").forEach((t) => {
@@ -1901,20 +2090,33 @@
     const user = await requireLogin();
     if (!user) return;
 
-    const { data: profile, error } = await sb.from("profiles").select("role").eq("id", user.id).single();
-    if (error || !profile || profile.role !== "admin") {
+    const { data: profile, error } = await sb.from("profiles").select("role, full_name").eq("id", user.id).single();
+    if (error || !profile || (profile.role !== "admin" && profile.role !== "staff")) {
       note("This page is for BODEGS administrators only.", true);
       return;
     }
+    isStaff = profile.role === "staff";
+    let mustChange = false;
     try {
-      const nm = String((user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || (user.email || "").split("@")[0] || "").trim().split(/\s+/)[0];
+      let full = String(profile.full_name || (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || (user.email || "").split("@")[0] || "").trim();
+      if (isStaff) {
+        document.body.classList.add("is-staff");
+        const me = await sb.rpc("staff_me");
+        if (me.error || !me.data) { try { await sb.auth.signOut(); } catch (e) {} location.href = "staff.html"; return; }
+        full = me.data.name; mustChange = !!me.data.must_change;
+        status = "hub";
+      }
+      whoFull = full;
+      const nm = full.split(/\s+/)[0];
       adminName = nm ? nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase() : "";
     } catch (e) {}
+    setupWho(whoFull || adminName, isStaff ? "Staff" : "Owner");
+    if (isStaff) startStaffSession(mustChange);
     $("tabs").hidden = false;
     if (BIG_SCREEN) openDrawer(true);
     // Stay on the same section after a refresh.
     const want = (location.hash || "").slice(1);
-    if (want && TITLES[want] && want !== "home") { status = want; }
+    if (want && TITLES[want] && want !== "home" && !(isStaff && OWNER_ONLY.indexOf(want) !== -1)) { status = want; }
     load();
   })();
 </script>
