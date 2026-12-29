@@ -3,6 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // Wide view (default) shows the full desktop-style admin even on a phone. The swap button switches back to the phone view.
+    (function () {
+      var wide = true;
+      try { wide = localStorage.getItem("adminView") !== "phone"; } catch (e) {}
+      var narrow = Math.min(window.screen.width || 9999, window.innerWidth || 9999) < 1000;
+      window.__adminWide = wide;
+      if (wide && narrow) {
+        document.querySelector('meta[name="viewport"]').setAttribute("content", "width=1100");
+      }
+    })();
+  </script>
   <meta name="robots" content="noindex, nofollow">
   <title>Admin — BODEGS</title>
   <style>
@@ -146,6 +158,11 @@
     #toast.err { background: var(--red); }
 
     /* ---- desktop / landscape: permanent side menu and wider pages ---- */
+    .swapbtn { flex: none; width: 34px; height: 34px; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; color: var(--ink); }
+    .swapbtn svg { width: 18px; height: 18px; }
+    .drawer .dhead { display: flex; align-items: center; justify-content: space-between; margin: 4px 8px 14px; }
+    .drawer .dhead h3 { margin: 0; }
+    @media (min-width: 760px) { .top .swapbtn { display: none; } }
     @media (min-width: 760px) {
       .menubtn, #scrim { display: none !important; }
       .drawer { transform: none; width: 240px; max-width: none; box-shadow: none; border-right: 1px solid var(--line); }
@@ -182,6 +199,7 @@
   <div class="top">
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
     <h1 id="title">Home</h1>
+    <button type="button" class="swapbtn" id="swapBtn" aria-label="Switch between wide view and phone view" title="Switch view"></button>
     <a href="profile.html">Profile</a>
   </div>
   <div id="attn" hidden></div>
@@ -209,7 +227,7 @@
 </header>
 <div id="scrim" hidden></div>
 <nav class="drawer" id="tabs" aria-label="Admin menu" hidden>
-  <h3>BODEGS Admin</h3>
+  <div class="dhead"><h3>BODEGS Admin</h3><button type="button" class="swapbtn" id="swapBtn2" aria-label="Switch between wide view and phone view" title="Switch view"></button></div>
   <button type="button" class="tab on" data-status="home">Home</button>
   <button type="button" class="tab" data-status="hub">Hub <span class="cnt" id="cHub"></span></button>
   <button type="button" class="tab" data-status="pending">Approve sellers <span class="cnt" id="cPending"></span></button>
@@ -1755,6 +1773,20 @@
     if (!shown.length) { note("No " + status + " applications."); return; }
     shown.forEach((a) => list.appendChild(card(a)));
   }
+
+  /* ---------- swap between wide view and phone view ---------- */
+  (function () {
+    const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>';
+    ["swapBtn", "swapBtn2"].forEach((id) => {
+      const b = document.getElementById(id);
+      if (!b) return;
+      b.innerHTML = ICON;
+      b.addEventListener("click", () => {
+        try { localStorage.setItem("adminView", window.__adminWide ? "phone" : "wide"); } catch (e) {}
+        location.reload();
+      });
+    });
+  })();
 
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
