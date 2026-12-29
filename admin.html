@@ -175,6 +175,49 @@
       .tiles { grid-template-columns: repeat(4, 1fr); }
       .seg { max-width: 620px; }
     }
+
+    /* ---- BODEGS admin theme: soft greens + black menu ---- */
+    :root { --g1:#CFE1B9; --g2:#98A77C; --g3:#728156; --bg:#E6EFDB; --card:#F3F8EC; --line:rgba(114,129,86,.28); --green:#728156; --muted:#5f6b50; }
+    body { background: var(--bg); }
+    header { background: var(--bg); border-bottom: 0; }
+    .top h1 { font-size: 18px; }
+    .top h1.greet { font-size: 24px; font-weight: 800; letter-spacing: -.3px; }
+    .menubtn, .seg button, .chip, .docbtn { background: var(--card); }
+    .menubtn { border-color: transparent; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+    .seg button, .chip { border-color: transparent; }
+    .seg button.on, .chip.on { background: var(--g3); border-color: var(--g3); color: #fff; }
+    .drawer { background: #111; color: #dfe9d2; }
+    .drawer h3 { color: #fff; }
+    .tab { color: #cdd9bf; border-radius: 14px; gap: 10px; justify-content: flex-start; }
+    .tab svg { flex: none; width: 18px; height: 18px; }
+    .tab .cnt { margin-left: auto; }
+    .tab.on { background: var(--g3); color: #fff; }
+    .drawer .sep { background: rgba(255,255,255,.12); }
+    .card, .app { background: var(--card); border-radius: 22px; box-shadow: none; }
+    .tile { background: var(--g1); border-radius: 22px; box-shadow: none; padding: 16px; }
+    .tile .n { font-size: 28px; color: #1d2615; }
+    .tile .l { color: #44513a; }
+    .tile .h { color: var(--g3); }
+    .tile.dark { background: #111; }
+    .tile.dark .n { color: #fff; }
+    .tile.dark .l { color: #b9c7a8; }
+    .tile.dark .h { color: var(--g1); }
+    .meter .bar { background: var(--g1); }
+    .meter .bar i { background: var(--g3); }
+    .meter .bar i.warn { background: #d99a2b; } .meter .bar i.bad { background: #c2410c; }
+    .btn.approve, .btn.pass, .btn.go { background: var(--g3); }
+    #attn button.soft { background: var(--g1); color: #2f3a22; }
+    .about, .evid { background: rgba(114,129,86,.12); }
+    .dl-opt, .dl-check { background: rgba(114,129,86,.12); }
+    .home { gap: 14px; }
+    @media (min-width: 760px) {
+      .drawer { top: 12px; bottom: 12px; left: 12px; width: 216px; border-radius: 26px; border-right: 0; }
+      body.sb-open header { margin-left: 240px; }
+      body.sb-open main { margin: 0 auto 0 240px; }
+      .home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+      .home > .tiles { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .home > .c-cap { grid-column: 1 / -1; }
+    }
   </style>
 <script>
   // Shows any page error on screen, so a stuck page tells us why.
@@ -248,6 +291,7 @@
 <script>
   const $ = (id) => document.getElementById(id);
   let status = "home";
+  let adminName = "";
   const TITLES = { home: "Home", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", news: "Announcements", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs", feedback: "Feedback" };
   let ownerBoutiques = {};
 
@@ -1040,7 +1084,7 @@
     const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img" });
     for (let i = 0; i <= 4; i++) {
       const y = T + (H - T - B) * (1 - i / 4);
-      svg.appendChild(sv("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#e5e7eb", "stroke-width": 1 }));
+      svg.appendChild(sv("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#cfe1b9", "stroke-width": 1 }));
       svg.appendChild(sv("text", { x: L - 5, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "#6b7280" }, nairaShort(max * i / 4)));
     }
     const bw = (W - L - R) / months.length;
@@ -1090,11 +1134,12 @@
     tiles.appendChild(tile([{ n: d.sellers_7d, l: "New sellers · 7 days" }, { n: d.sellers_30d, l: "New sellers · 30 days" }]));
     tiles.appendChild(tile([{ n: d.sellers_total, l: "Total sellers" }]));
     tiles.appendChild(tile([{ n: nairaFull(d.sales_month), l: "Sales this month · " + d.orders_month + " orders" }, { n: nairaFull(d.sales_all), l: "Sales all time · " + d.orders_paid + " orders" }]));
+    tiles.children[4].classList.add("dark");
     tiles.appendChild(tile([{ n: d.in_transit || 0, l: "Items in transit to buyers" }, { n: d.orders_paid, l: "Paid orders (all time)" }, { n: d.products, l: "Products listed" }]));
 
     // Chart card: swipe between revenue and expenses
     const months = d.months || [];
-    const card = el("div", "card"); home.appendChild(card);
+    const card = el("div", "card c-chart"); home.appendChild(card);
     const seg = el("div", "seg");
     const bRev = el("button", "on", "Revenue"), bExp = el("button", "", "Expenses");
     bRev.type = bExp.type = "button"; seg.appendChild(bRev); seg.appendChild(bExp); card.appendChild(seg);
@@ -1111,13 +1156,13 @@
     };
     s1.appendChild(el("h2", "", "Monthly revenue"));
     s1.appendChild(el("p", "cap", "BODEGS's " + d.commission_percent + "% on delivered items plus cancellation fees. Tap a bar. Swipe for expenses."));
-    s1.appendChild(chart(months, [{ key: "revenue", color: "#4f46e5" }], showRev));
+    s1.appendChild(chart(months, [{ key: "revenue", color: "#728156" }], showRev));
     s1.appendChild(cap1);
     s2.appendChild(el("h2", "", "Monthly expenses"));
     const lg = el("div", "legend");
-    [["#111827", "Seller payouts"], ["#ef4444", "Refunds"], ["#f59e0b", "My costs"]].forEach((x) => { const sp = el("span"); const i = el("i"); i.style.background = x[0]; sp.appendChild(i); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); });
+    [["#728156", "Seller payouts"], ["#98A77C", "Refunds"], ["#111", "My costs"]].forEach((x) => { const sp = el("span"); const i = el("i"); i.style.background = x[0]; sp.appendChild(i); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); });
     s2.appendChild(lg);
-    s2.appendChild(chart(months, [{ key: "payouts", color: "#111827" }, { key: "refunds", color: "#ef4444" }, { key: "costs", color: "#f59e0b" }], showExp));
+    s2.appendChild(chart(months, [{ key: "payouts", color: "#728156" }, { key: "refunds", color: "#98A77C" }, { key: "costs", color: "#111" }], showExp));
     s2.appendChild(cap2);
     if (months.length) { showRev(months.length - 1); showExp(months.length - 1); }
     const go = (n) => { slides.scrollTo({ left: n * slides.clientWidth, behavior: "smooth" }); };
@@ -1127,7 +1172,7 @@
     card.appendChild(tot);
 
     // What BODEGS earns: the markup you kept (after discounts) plus the 15% seller commission, on delivered orders.
-    const earn = el("div", "card"); home.appendChild(earn);
+    const earn = el("div", "card c-earn"); home.appendChild(earn);
     earn.appendChild(el("h2", "", "What BODEGS earns"));
     const earnBody = el("p", "cap", "Loading..."); earn.appendChild(earnBody);
     sb.rpc("admin_earnings").then(({ data: e, error: ee }) => {
@@ -1147,7 +1192,7 @@
     });
 
     // Capacity
-    const cap = el("div", "card"); home.appendChild(cap);
+    const cap = el("div", "card c-cap"); home.appendChild(cap);
     cap.appendChild(el("h2", "", "Is it time to upgrade?"));
     cap.appendChild(el("p", "cap", "Free plan limits. When a bar passes 70%, plan to clean up or upgrade."));
     cap.appendChild(meter("Database", Number(d.db_bytes), LIMITS.db, mb(d.db_bytes) + " of " + mb(LIMITS.db)));
@@ -1736,7 +1781,11 @@
   async function load() {
     note("Loading...");
     try { history.replaceState(null, "", "#" + status); } catch (e) {}
-    $("title").textContent = TITLES[status] || "Admin";
+    if (status === "home") {
+      const hr = new Date().getHours();
+      $("title").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + (adminName ? ", " + adminName : "") + "!";
+    } else { $("title").textContent = TITLES[status] || "Admin"; }
+    $("title").classList.toggle("greet", status === "home");
     const inApps = status === "pending" || status === "approved" || status === "rejected";
     $("appSeg").hidden = !inApps;
     document.querySelectorAll("#appSeg button").forEach((b) => b.classList.toggle("on", b.dataset.s === status));
@@ -1779,6 +1828,27 @@
     shown.forEach((a) => list.appendChild(card(a)));
   }
 
+  /* ---------- menu icons ---------- */
+  (function () {
+    const P = {
+      home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+      hub: '<path d="m3 8 9-5 9 5v8l-9 5-9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
+      pending: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+      products: '<path d="M20 12 12 20 4 12V4h8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
+      reports: '<path d="M5 21V4"/><path d="M5 5h13l-2 4 2 4H5"/>',
+      payments: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>',
+      news: '<path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
+      feedback: '<path d="M4 5h16v11H9l-5 4z"/>',
+      sellers: '<path d="M4 9 5.5 4h13L20 9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0A2.7 2.7 0 0 0 20 9"/><path d="M5 11v9h14v-9"/>',
+      costs: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
+    };
+    document.querySelectorAll(".tab").forEach((t) => {
+      const d = P[t.dataset.status];
+      if (!d) return;
+      t.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>');
+    });
+  })();
+
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       status = tab.dataset.status;
@@ -1798,6 +1868,10 @@
       note("This page is for BODEGS administrators only.", true);
       return;
     }
+    try {
+      const nm = String((user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) || (user.email || "").split("@")[0] || "").trim().split(/\s+/)[0];
+      adminName = nm ? nm.charAt(0).toUpperCase() + nm.slice(1).toLowerCase() : "";
+    } catch (e) {}
     $("tabs").hidden = false;
     if (BIG_SCREEN) openDrawer(true);
     // Stay on the same section after a refresh.
