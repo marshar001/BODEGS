@@ -195,10 +195,12 @@
     .drawer .sep { background: rgba(255,255,255,.12); }
     .card, .app { background: var(--card); border-radius: 22px; box-shadow: none; }
     .tile { background: var(--g1); border-radius: 22px; box-shadow: none; padding: 16px; }
-    .tile .n { font-size: 28px; color: #1d2615; }
+    .tile .t { font-size: 14px; font-weight: 800; color: #1d2615; margin-bottom: 6px; }
+    .tile .n { font-size: 26px; color: #1d2615; }
     .tile .l { color: #44513a; }
     .tile .h { color: var(--g3); }
     .tile.dark { background: #111; }
+    .tile.dark .t { color: #fff; }
     .tile.dark .n { color: #fff; }
     .tile.dark .l { color: #b9c7a8; }
     .tile.dark .h { color: var(--g1); }
@@ -215,7 +217,7 @@
       body.sb-open header { margin-left: 240px; }
       body.sb-open main { margin: 0 auto 0 240px; }
       .home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
-      .home > .tiles { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .home > .tiles { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); gap: 12px; }
       .home > .c-cap { grid-column: 1 / -1; }
     }
   </style>
@@ -1076,28 +1078,53 @@
 
   // series: [{key,color,label}], stacked bars, one per month
   function chart(months, series, onPick) {
-    const W = 340, H = 190, L = 40, B = 24, T = 10, R = 6;
-    const totals = months.map((m) => series.reduce((t, x) => t + Number(m[x.key] || 0), 0));
-    let max = Math.max.apply(null, totals.concat([1000]));
+    const W = 340, H = 190, L = 40, B = 24, T = 14, R = 10;
+    let max = Math.max.apply(null, [1000].concat(series.map((x) => Math.max.apply(null, months.map((m) => Number(m[x.key] || 0))))));
     const mag = Math.pow(10, Math.floor(Math.log10(max)));
-    max = Math.ceil(max / mag * 2) / 2 * mag; // round up to a neat number
+    max = Math.ceil(max / mag * 2) / 2 * mag;
     const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img" });
     for (let i = 0; i <= 4; i++) {
       const y = T + (H - T - B) * (1 - i / 4);
       svg.appendChild(sv("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#cfe1b9", "stroke-width": 1 }));
       svg.appendChild(sv("text", { x: L - 5, y: y + 4, "text-anchor": "end", "font-size": 10, fill: "#6b7280" }, nairaShort(max * i / 4)));
     }
-    const bw = (W - L - R) / months.length;
+    const n = months.length, step = n > 1 ? (W - L - R) / (n - 1) : 0;
+    const X = (i) => n > 1 ? L + i * step : (L + W - R) / 2;
+    const Y = (v) => T + (H - T - B) * (1 - Number(v || 0) / max);
+    // smooth curve through the points
+    const curve = (pts) => {
+      if (pts.length < 2) return "M" + pts[0][0] + " " + pts[0][1];
+      let d = "M" + pts[0][0] + " " + pts[0][1];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const p0 = pts[k - 1] || pts[k], p1 = pts[k], p2 = pts[k + 1], p3 = pts[k + 2] || p2;
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6, c2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const lo = H - B;
+        const c1y = Math.min(lo, Math.max(T, p1[1] + (p2[1] - p0[1]) / 6)), c2y = Math.min(lo, Math.max(T, p2[1] - (p3[1] - p1[1]) / 6));
+        d += " C" + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " + c2x.toFixed(1) + " " + c2y.toFixed(1) + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+      }
+      return d;
+    };
+    const marks = [];
+    series.forEach((x, si) => {
+      const pts = months.map((m, i) => [X(i), Y(m[x.key])]);
+      if (!pts.length) return;
+      const line = curve(pts);
+      if (series.length === 1) {
+        svg.appendChild(sv("path", { d: line + " L" + pts[pts.length - 1][0] + " " + (H - B) + " L" + pts[0][0] + " " + (H - B) + " Z", fill: x.color, "fill-opacity": 0.16 }));
+      }
+      svg.appendChild(sv("path", { d: line, fill: "none", stroke: x.color, "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      pts.forEach((pt) => svg.appendChild(sv("circle", { cx: pt[0], cy: pt[1], r: 2.6, fill: "#fff", stroke: x.color, "stroke-width": 1.6 })));
+      const mk = sv("circle", { cx: pts[pts.length - 1][0], cy: pts[pts.length - 1][1], r: 5, fill: x.color, stroke: "#fff", "stroke-width": 2 });
+      svg.appendChild(mk); marks.push([mk, x]);
+    });
     months.forEach((m, i) => {
-      let y = H - B;
-      series.forEach((x) => {
-        const h = (H - T - B) * (Number(m[x.key] || 0) / max);
-        if (h > 0) { svg.appendChild(sv("rect", { x: L + i * bw + bw * 0.18, y: y - h, width: bw * 0.64, height: h, rx: 2, fill: x.color })); y -= h; }
+      svg.appendChild(sv("text", { x: X(i), y: H - 8, "text-anchor": "middle", "font-size": 10, fill: "#6b7280" }, MONTHS[Number(m.month.split("-")[1]) - 1][0]));
+      const hit = sv("rect", { x: X(i) - (step || 40) / 2, y: T, width: step || 80, height: H - T - B, fill: "transparent", style: "cursor:pointer" });
+      hit.addEventListener("click", () => {
+        marks.forEach(([mk, x]) => { mk.setAttribute("cx", X(i)); mk.setAttribute("cy", Y(m[x.key])); });
+        onPick(i);
       });
-      const hit = sv("rect", { x: L + i * bw, y: T, width: bw, height: H - T - B, fill: "transparent", style: "cursor:pointer" });
-      hit.addEventListener("click", () => onPick(i));
       svg.appendChild(hit);
-      svg.appendChild(sv("text", { x: L + i * bw + bw / 2, y: H - 8, "text-anchor": "middle", "font-size": 10, fill: "#6b7280" }, MONTHS[Number(m.month.split("-")[1]) - 1][0]));
     });
     return svg;
   }
@@ -1105,10 +1132,11 @@
   function tile(values) {
     let i = 0;
     const b = el("button", "tile"); b.type = "button";
-    const n = el("div", "n"), l = el("div", "l"), h = el("div", "h");
-    b.appendChild(n); b.appendChild(l); b.appendChild(h);
-    const draw = () => { n.textContent = values[i].n; l.textContent = values[i].l; h.textContent = values.length > 1 ? "Tap to switch" : ""; };
+    const t = el("div", "t"), n = el("div", "n"), l = el("div", "l"), h = el("div", "h");
+    b.appendChild(t); b.appendChild(n); b.appendChild(l); b.appendChild(h);
+    const draw = () => { t.textContent = values[i].t || ""; n.textContent = values[i].n; l.textContent = values[i].l || ""; h.textContent = values.length > 1 ? "Tap to switch" : ""; };
     b.addEventListener("click", () => { i = (i + 1) % values.length; draw(); });
+    b.setValue = (k, v) => { values[k].n = v; draw(); };
     draw();
     return b;
   }
@@ -1129,13 +1157,23 @@
     const home = el("div", "home"); list.appendChild(home);
 
     const tiles = el("div", "tiles"); home.appendChild(tiles);
-    tiles.appendChild(tile([{ n: d.accounts_7d, l: "New accounts · 7 days" }, { n: d.accounts_30d, l: "New accounts · 30 days" }, { n: d.accounts_total, l: "All accounts" }]));
-    tiles.appendChild(tile([{ n: d.buyers_total, l: "Total buyers" }]));
-    tiles.appendChild(tile([{ n: d.sellers_7d, l: "New sellers · 7 days" }, { n: d.sellers_30d, l: "New sellers · 30 days" }]));
-    tiles.appendChild(tile([{ n: d.sellers_total, l: "Total sellers" }]));
-    tiles.appendChild(tile([{ n: nairaFull(d.sales_month), l: "Sales this month · " + d.orders_month + " orders" }, { n: nairaFull(d.sales_all), l: "Sales all time · " + d.orders_paid + " orders" }]));
-    tiles.children[4].classList.add("dark");
-    tiles.appendChild(tile([{ n: d.in_transit || 0, l: "Items in transit to buyers" }, { n: d.orders_paid, l: "Paid orders (all time)" }, { n: d.products, l: "Products listed" }]));
+    const earnP = sb.rpc("admin_earnings");
+    const tEarn = tile([{ t: "BODEGS earned", n: "...", l: "Our share only. Sellers' money not included" }]);
+    const tSell = tile([{ t: "Sellers earned", n: "...", l: "Paid to sellers from delivered orders" }]);
+    tEarn.classList.add("dark");
+    tiles.appendChild(tEarn);
+    tiles.appendChild(tSell);
+    earnP.then(({ data: e, error: ee }) => {
+      if (ee || !e) { tEarn.setValue(0, "-"); tSell.setValue(0, "-"); return; }
+      tEarn.setValue(0, nairaFull(e.bodegs_earns));
+      tSell.setValue(0, nairaFull(e.seller_payouts));
+    });
+    tiles.appendChild(tile([{ t: "Sales this month", n: nairaFull(d.sales_month), l: d.orders_month + " orders" }, { t: "Sales all time", n: nairaFull(d.sales_all), l: d.orders_paid + " orders" }]));
+    tiles.appendChild(tile([{ t: "New accounts", n: d.accounts_7d, l: "Last 7 days" }, { t: "New accounts", n: d.accounts_30d, l: "Last 30 days" }, { t: "All accounts", n: d.accounts_total, l: "Everyone signed up" }]));
+    tiles.appendChild(tile([{ t: "Total buyers", n: d.buyers_total, l: "People who can buy" }]));
+    tiles.appendChild(tile([{ t: "New sellers", n: d.sellers_7d, l: "Last 7 days" }, { t: "New sellers", n: d.sellers_30d, l: "Last 30 days" }]));
+    tiles.appendChild(tile([{ t: "Total sellers", n: d.sellers_total, l: "Approved boutiques" }]));
+    tiles.appendChild(tile([{ t: "In transit", n: d.in_transit || 0, l: "Items on the way to buyers" }, { t: "Paid orders", n: d.orders_paid, l: "All time" }, { t: "Products", n: d.products, l: "Listed on BODEGS" }]));
 
     // Chart card: swipe between revenue and expenses
     const months = d.months || [];
@@ -1155,7 +1193,7 @@
       cap2.appendChild(document.createTextNode(": payouts " + nairaFull(m.payouts) + " · refunds " + nairaFull(m.refunds) + " · my costs " + nairaFull(m.costs) + " · profit " + nairaFull(Number(m.revenue) - out)));
     };
     s1.appendChild(el("h2", "", "Monthly revenue"));
-    s1.appendChild(el("p", "cap", "BODEGS's " + d.commission_percent + "% on delivered items plus cancellation fees. Tap a bar. Swipe for expenses."));
+    s1.appendChild(el("p", "cap", "BODEGS's " + d.commission_percent + "% on delivered items plus cancellation fees and your markup. Tap a point. Swipe for expenses."));
     s1.appendChild(chart(months, [{ key: "revenue", color: "#728156" }], showRev));
     s1.appendChild(cap1);
     s2.appendChild(el("h2", "", "Monthly expenses"));
@@ -1175,7 +1213,7 @@
     const earn = el("div", "card c-earn"); home.appendChild(earn);
     earn.appendChild(el("h2", "", "What BODEGS earns"));
     const earnBody = el("p", "cap", "Loading..."); earn.appendChild(earnBody);
-    sb.rpc("admin_earnings").then(({ data: e, error: ee }) => {
+    earnP.then(({ data: e, error: ee }) => {
       if (ee || !e) { earnBody.textContent = "Run markup_1.sql in Supabase to see this."; return; }
       earnBody.remove();
       const m2 = (n) => { n = Number(n) || 0; const w = Math.abs(n - Math.round(n)) < 0.005; return "\u20A6" + n.toLocaleString("en-NG", { minimumFractionDigits: w ? 0 : 2, maximumFractionDigits: 2 }); };
