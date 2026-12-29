@@ -1407,7 +1407,7 @@
     $("avatarLetter").textContent = (name || "A").trim().charAt(0).toUpperCase();
     $("whoName").textContent = name || "Admin";
     $("whoRole").textContent = roleText;
-    $("whoPw").hidden = !isStaff;
+    $("whoPw").hidden = false;
     const menu = $("whoMenu"), btn = $("avatarBtn");
     const set = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); };
     btn.addEventListener("click", (e) => { e.stopPropagation(); set(menu.hidden); });
