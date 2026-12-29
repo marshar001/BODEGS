@@ -8,7 +8,12 @@ const SUPABASE_URL = "https://cdwstvsesiyvfcadyqzs.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNkd3N0dnNlc2l5dmZjYWR5cXpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTMxMzE3MDUsImV4cCI6MjEwODcwNzcwNX0.x4GYf-0YvR1gVUfXFKR3JntWO8lTaMGf_AT2Za9Kf8Y"; // public key, safe here. NEVER put the service_role key in this file.
 
 // Named "sb" because the CDN library already uses the global name "supabase".
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// The team pages (admin.html, staff.html) keep their login in a SEPARATE box from the shop,
+// so a team sign-in/sign-out never touches a customer's login, and the other way round.
+const IS_TEAM_PAGE = /(^|\/)(admin|staff)\.html$/.test(location.pathname);
+const sb = IS_TEAM_PAGE
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: "bodegs-team-auth" } })
+  : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ---------- helpers ----------
 const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
@@ -28,6 +33,35 @@ async function requireLogin() {
   }
   return user;
 }
+
+
+// ---------- team accounts (admin / staff) are NOT customers ----------
+// Team members sign in at staff.html only. If one is found signed in on the customer app, sign them out.
+async function teamRoleOf(uid) {
+  try {
+    const key = "bodegsRole:" + uid;
+    let c = null;
+    try { c = sessionStorage.getItem(key); } catch (e) {}
+    if (c === "customer") return "";
+    const r = await sb.from("profiles").select("role").eq("id", uid).maybeSingle();
+    const role = r && r.data ? r.data.role : "";
+    if (role === "admin" || role === "staff") return role;
+    if (r && !r.error) { try { sessionStorage.setItem(key, "customer"); } catch (e) {} }
+  } catch (e) {}
+  return "";
+}
+(function () {
+  const page = location.pathname.split("/").pop();
+  if (page === "admin.html" || page === "staff.html" || page === "login.html" || page === "reset-password.html") return;
+  sb.auth.getSession().then(async function (r) {
+    const s = r && r.data && r.data.session;
+    if (!s) return;
+    if (await teamRoleOf(s.user.id)) {
+      try { await sb.auth.signOut(); } catch (e) {}
+      location.replace("staff.html?blocked=1");
+    }
+  }).catch(function () {});
+})();
 
 // ---------- products ----------
 async function loadProducts(category) {
