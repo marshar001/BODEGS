@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Staff sign in · BODEGS</title>
+  <title>Team sign in · BODEGS</title>
   <style>
     :root { --g1: #CFE1B9; --g2: #98A77C; --g3: #728156; --bg: #E6EFDB; --ink: #111; --muted: #5f6b50; --red: #b3261e; }
     * { box-sizing: border-box; }
@@ -32,16 +32,16 @@
 <body>
   <div class="box">
     <div class="logo">B</div>
-    <h1>Staff sign in</h1>
-    <p class="sub">Use the name and password you were given. Your sign-in time is recorded.</p>
+    <h1>Team sign in</h1>
+    <p class="sub">Owner: type your Gmail. Staff: type your name. Then your password. Sign-in times are recorded.</p>
     <div class="msg" id="msg" hidden></div>
     <form id="form" autocomplete="on">
-      <div class="field"><label for="nm">Your name</label><input id="nm" type="text" autocomplete="username" autocapitalize="words" required></div>
+      <div class="field"><label for="nm">Gmail or name</label><input id="nm" type="text" autocomplete="username" autocapitalize="none" required></div>
       <div class="field eyed"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button type="button" class="eye" id="eye" aria-label="Show password" style="top:calc(50% + 11px)">Show</button></div>
       <div id="cfbox"></div>
       <button class="go" id="go" type="submit">Sign in</button>
     </form>
-    <p class="fine">Not staff? <a href="login.html">Customer sign in</a><br>Forgot your password? Ask the owner to reset it.</p>
+    <p class="fine">This page is for the BODEGS team only.<br>Staff who forgot their password: ask the owner to reset it.</p>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -60,29 +60,44 @@
       $("eye").textContent = show ? "Hide" : "Show";
     });
     showCaptcha("cfbox");
+    if (/blocked=1/.test(location.search)) say("Team accounts cannot be used in the shop. Please sign in here.");
     $("form").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       say("");
       const name = $("nm").value.trim(), pw = $("pw").value;
-      if (!name || !pw) { say("Type your name and password."); return; }
+      if (!name || !pw) { say("Type your Gmail or name, and your password."); return; }
       if (!captchaToken()) { say("Please wait a moment while we check that you are not a robot."); return; }
       $("go").disabled = true;
       try {
-        const r = await sb.auth.signInWithPassword({ email: staffEmail(name), password: pw, options: { captchaToken: captchaToken() } });
+        const isMail = name.indexOf("@") > 0;
+        const r = await sb.auth.signInWithPassword({ email: isMail ? name.toLowerCase() : staffEmail(name), password: pw, options: { captchaToken: captchaToken() } });
         resetCaptcha();
         if (r.error) {
           const m = String(r.error.message || "");
-          say(/captcha/i.test(m) ? "The robot check did not pass. Wait a moment and try again." : /rate|too many/i.test(m) ? "Too many tries. Please wait a minute." : "That name or password is not right.");
+          say(/captcha/i.test(m) ? "The robot check did not pass. Wait a moment and try again." : /rate|too many/i.test(m) ? "Too many tries. Please wait a minute." : "That name, Gmail or password is not right.");
           $("go").disabled = false; return;
         }
-        const me = await sb.rpc("staff_me");
-        if (me.error || !me.data) {
-          await sb.auth.signOut();
-          say("This staff account is switched off or does not exist. Ask the owner.");
-          $("go").disabled = false; return;
+        const pr = await sb.from("profiles").select("role, full_name").eq("id", r.data.user.id).maybeSingle();
+        const role = pr.data ? pr.data.role : "";
+        if (role === "admin") {
+          say("Welcome back.", true);
+          location.href = "admin.html";
+          return;
         }
-        say("Welcome, " + me.data.name + ".", true);
-        location.href = "admin.html#hub";
+        if (role === "staff") {
+          const me = await sb.rpc("staff_me");
+          if (me.error || !me.data) {
+            await sb.auth.signOut();
+            say("This staff account is switched off or does not exist. Ask the owner.");
+            $("go").disabled = false; return;
+          }
+          say("Welcome, " + me.data.name + ".", true);
+          location.href = "admin.html#hub";
+          return;
+        }
+        await sb.auth.signOut();
+        say("This is not a team account. Customers sign in on the shop login page.");
+        $("go").disabled = false;
       } catch (e) {
         say("Could not sign in. Check your internet and try again.");
         $("go").disabled = false;

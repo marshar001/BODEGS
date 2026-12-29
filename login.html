@@ -253,6 +253,15 @@
         try { localStorage.removeItem(lockKey(email)); } catch (x) {}
         try { if ($("remember").checked) localStorage.setItem("bodegsEmail", email); else localStorage.removeItem("bodegsEmail"); } catch (x) {}
       }
+      try {
+        const u = await currentUser();
+        if (u && await teamRoleOf(u.id)) {
+          try { await sb.auth.signOut(); } catch (x) {}
+          say("err", "This is a team account, so it cannot be used in the shop. Team members sign in at bodegs.ng/staff.html.");
+          $("go").disabled = false;
+          return;
+        }
+      } catch (x) {}
       location.replace(next);
     } catch (err) {
       say("err", friendly(err));
@@ -263,7 +272,11 @@
   layout();
   showCaptcha("cfbox");
   // already signed in: go straight on
-  currentUser().then((u) => { if (u && !params.get("stay")) location.replace(next); }).catch(() => {});
+  currentUser().then(async (u) => {
+    if (!u) return;
+    if (await teamRoleOf(u.id)) { try { await sb.auth.signOut(); } catch (x) {} say("err", "Team accounts cannot be used in the shop. Team members sign in at bodegs.ng/staff.html."); return; }
+    if (!params.get("stay")) location.replace(next);
+  }).catch(() => {});
 })();
 </script>
 </body>

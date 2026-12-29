@@ -265,7 +265,6 @@
       <div class="whomenu" id="whoMenu" hidden>
         <div class="whoname" id="whoName"></div>
         <div class="whorole" id="whoRole"></div>
-        <a href="profile.html" id="whoProfile">My customer profile</a>
         <button type="button" id="whoPw">Change password</button>
         <button type="button" id="whoOut">Log out</button>
       </div>
@@ -1408,7 +1407,6 @@
     $("avatarLetter").textContent = (name || "A").trim().charAt(0).toUpperCase();
     $("whoName").textContent = name || "Admin";
     $("whoRole").textContent = roleText;
-    $("whoProfile").hidden = isStaff;
     $("whoPw").hidden = !isStaff;
     const menu = $("whoMenu"), btn = $("avatarBtn");
     const set = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false"); };
@@ -1419,7 +1417,7 @@
       set(false);
       if (isStaff) { await staffLogout("manual"); return; }
       try { await sb.auth.signOut(); } catch (e) {}
-      location.href = "login.html";
+      location.href = "staff.html";
     });
   }
 
@@ -2087,12 +2085,12 @@
   });
 
   (async function start() {
-    const user = await requireLogin();
-    if (!user) return;
+    const user = await currentUser();
+    if (!user) { location.replace("staff.html"); return; }
 
     const { data: profile, error } = await sb.from("profiles").select("role, full_name").eq("id", user.id).single();
     if (error || !profile || (profile.role !== "admin" && profile.role !== "staff")) {
-      note("This page is for BODEGS administrators only.", true);
+      note("This page is for the BODEGS team only. Team members sign in at staff.html.", true);
       return;
     }
     isStaff = profile.role === "staff";
