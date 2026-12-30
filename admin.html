@@ -237,6 +237,93 @@
     .staffrow small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
     .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; background: var(--g1); color: #2f3a22; }
     .pill.on { background: #d9f2d0; color: #1f6f43; } .pill.off { background: #eee; color: #666; } .pill.idle { background: #fff1d6; color: #8a5a00; }
+
+    /* ---- cream & brown theme (follows the finance dashboard picture) ---- */
+    :root { --g1:#EBDCCB; --g2:#C9A27E; --g3:#6B4A32; --bg:#F5EEE9; --card:#FCF9F6; --line:rgba(107,74,50,.15); --muted:#8B7968; --brown:#6B4A32; --tan:#B58B66; --sand:#D8BDA3; --cream:#EFE2D4; --green:#1f7a4d; }
+    body { background: var(--bg); }
+    header { background: var(--bg); }
+    .top { gap: 12px; }
+    .ttl { flex: 1; min-width: 0; }
+    .ttl h1 { margin: 0; }
+    #sub { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+    .top h1 { flex: none; }
+    .top h1.greet { font-size: 26px; letter-spacing: -.4px; }
+    .menubtn { background: var(--card); box-shadow: 0 1px 2px rgba(80,50,30,.08); }
+    .datepill { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(80,50,30,.05); }
+    .datepill svg { color: var(--brown); }
+    .bell { position: relative; flex: none; width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 2px rgba(80,50,30,.05); }
+    .bell i { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #d4452f; border: 2px solid var(--card); box-sizing: content-box; }
+    .avatar { width: 42px; height: 42px; padding: 0; justify-content: center; box-shadow: 0 1px 2px rgba(80,50,30,.1); }
+    .avatar .chev { display: none; }
+    .avatar span { width: 42px; height: 42px; background: var(--brown); font-size: 16px; }
+    .card, .app { background: var(--card); border: 1px solid rgba(107,74,50,.07); box-shadow: 0 1px 2px rgba(80,50,30,.04), 0 10px 28px rgba(80,50,30,.05); }
+    .about, .evid, .dl-opt, .dl-check { background: rgba(107,74,50,.07); }
+    .whomenu a:hover, .whomenu button:hover { background: rgba(107,74,50,.09); }
+    .pill { background: var(--cream); color: #4a3a2e; }
+    #attn button.soft { background: var(--cream); color: #4a3a2e; }
+    .seg button, .chip, .docbtn { background: var(--card); }
+    .seg button.on, .chip.on { background: var(--brown); border-color: var(--brown); color: #fff; }
+
+    /* sidebar: light, rounded, with a logo and a card at the bottom */
+    .drawer { background: #F8F2EC; color: #2b1f16; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(80,50,30,.14); }
+    .dhead { display: flex; align-items: center; gap: 10px; margin: 4px 6px 16px; }
+    .dhead .mark { width: 34px; height: 34px; border-radius: 11px; background: #111; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; }
+    .dhead h3 { margin: 0; color: #111; font-size: 19px; letter-spacing: -.2px; }
+    .dhead small { margin-left: 2px; color: var(--muted); font-size: 12px; font-weight: 700; }
+    .tab { color: #4a3a2e; }
+    .tab.on { background: #E9D9C9; color: #111; font-weight: 700; }
+    .drawer .sep { background: var(--line); }
+    .sbcard { margin-top: auto; padding: 16px 14px; border-radius: 18px; background: #EFE2D4; }
+    .sbcard .ico { display: inline-flex; color: var(--brown); margin-bottom: 8px; }
+    .sbcard b { display: block; font-size: 15px; color: #111; }
+    .sbcard p { margin: 4px 0 12px; font-size: 12.5px; line-height: 1.4; color: #6b5a4c; }
+    .sbcard button { width: 100%; height: 40px; border: 0; border-radius: 12px; background: #111; color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+
+    /* big tiles */
+    .stat { display: flex; align-items: center; gap: 10px; width: 100%; padding: 16px 12px; text-align: left; font: inherit; color: var(--ink); cursor: pointer; background: var(--card); border: 1px solid rgba(107,74,50,.07); border-radius: 20px; box-shadow: 0 1px 2px rgba(80,50,30,.04), 0 10px 28px rgba(80,50,30,.05); }
+    .stat .ico { flex: none; width: 40px; height: 40px; border-radius: 13px; background: var(--cream); color: var(--brown); display: inline-flex; align-items: center; justify-content: center; }
+    .stat .txt { display: flex; flex-direction: column; min-width: 0; }
+    .stat .t { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .stat .n { font-size: 19px; font-weight: 800; letter-spacing: -.4px; line-height: 1.25; white-space: nowrap; }
+    .stat .n.sm { font-size: 15px; }
+    .stat .dl { font-size: 11.5px; margin-top: 3px; color: var(--muted); font-weight: 600; }
+    .stat .dl small { display: block; color: var(--muted); font-weight: 500; font-size: 11px; }
+    .stat .dl.up { color: #1f7a4d; } .stat .dl.down { color: #c2410c; }
+    .tile { background: var(--cream); border-radius: 16px; padding: 13px; }
+    .tile .t { color: #111; font-size: 13px; } .tile .n { color: #111; font-size: 21px; } .tile .l { color: #6b5a4c; } .tile .h { color: var(--brown); }
+
+    /* cards */
+    .chead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .chead h2, .home .card > h2 { margin: 0 0 6px; font-size: 17px; }
+    .chead h2 { margin: 0; }
+    .legend { display: flex; gap: 14px; font-size: 12.5px; color: var(--muted); }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .c-chart svg { width: 100%; height: auto; display: block; margin-top: 6px; }
+    .c-chart .cap { margin: 8px 0 0; }
+    .link { border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--brown); cursor: pointer; padding: 4px 0; }
+    .dbody { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+    .dbody svg { flex: none; width: 128px; height: 128px; }
+    .dlegend { flex: 1; min-width: 0; }
+    .dl-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 13.5px; }
+    .dl-row i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+    .dl-row .nm { flex: 1; min-width: 0; color: #3b2d22; }
+    .meter .row { font-size: 13.5px; }
+    .meter .bar { height: 8px; background: var(--cream); border-radius: 99px; }
+    .meter .bar i { background: var(--brown); border-radius: 99px; }
+    .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+    .staffrow { border-top: 1px solid var(--line); }
+    @media (min-width: 760px) {
+      .home { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
+      .home > .tiles { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .home > .c-cap { grid-column: auto; }
+    }
+    @media (max-width: 759px) {
+      .datepill { display: none; }
+      .tiles { grid-template-columns: 1fr; }
+      .dbody { flex-direction: column; align-items: stretch; }
+      .dbody svg { align-self: center; }
+    }
   </style>
 <script>
   // Shows any page error on screen, so a stuck page tells us why.
@@ -259,9 +346,11 @@
 <header>
   <div class="top">
     <button type="button" class="menubtn" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
-    <h1 id="title">Home</h1>
+    <div class="ttl"><h1 id="title">Home</h1><p id="sub" hidden></p></div>
+    <div class="datepill" id="datepill" hidden><span id="dpIcon"></span><span id="dpText"></span></div>
+    <button type="button" class="bell" id="bell" aria-label="Things waiting for you" hidden><span id="bellIcon"></span><i id="bellDot" hidden></i></button>
     <div class="who" id="who" hidden>
-      <button type="button" class="avatar" id="avatarBtn" aria-haspopup="true" aria-expanded="false"><span id="avatarLetter">A</span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button type="button" class="avatar" id="avatarBtn" aria-haspopup="true" aria-expanded="false"><span id="avatarLetter">A</span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
       <div class="whomenu" id="whoMenu" hidden>
         <div class="whoname" id="whoName"></div>
         <div class="whorole" id="whoRole"></div>
@@ -295,7 +384,7 @@
 </header>
 <div id="scrim" hidden></div>
 <nav class="drawer" id="tabs" aria-label="Admin menu" hidden>
-  <div class="dhead"><h3>BODEGS Admin</h3></div>
+  <div class="dhead"><span class="mark">B</span><h3>BODEGS</h3><small>Admin</small></div>
   <button type="button" class="tab on owner-only" data-status="home">Home</button>
   <button type="button" class="tab" data-status="hub">Hub <span class="cnt" id="cHub"></span></button>
   <button type="button" class="tab" data-status="pending">Approve sellers <span class="cnt" id="cPending"></span></button>
@@ -309,6 +398,12 @@
   <div class="sep owner-only"></div>
   <button type="button" class="tab owner-only" data-status="costs">Costs</button>
   <button type="button" class="tab owner-only" data-status="staff">Staff</button>
+  <div class="sbcard owner-only">
+    <span class="ico" id="sbIcon"></span>
+    <b>Is it time to upgrade?</b>
+    <p>Check your database, photo and account limits.</p>
+    <button type="button" id="sbUsage">See usage <span aria-hidden="true">&rarr;</span></button>
+  </div>
 </nav>
 
 <main id="list"><p class="note">Checking access...</p></main>
@@ -1037,6 +1132,7 @@
     if (error || !data) return null;
     lastDash = data;
     const set = (id, n) => { $(id).textContent = n ? String(n) : ""; };
+    try { $("bellDot").hidden = !(Number(data.need_hub) || Number(data.need_apps) || Number(data.need_reports) || Number(data.need_refunds)); } catch (e) {}
     set("cHub", data.need_hub); set("cPending", data.need_apps); set("cRep", Number(data.need_reports) + Number(data.need_refunds));
     const bar = $("attn");
     bar.textContent = "";
@@ -1178,66 +1274,214 @@
     return d;
   }
 
+  // ---- cream & brown dashboard helpers ----
+  const ICONS = {
+    wallet: '<path d="M3 7a2 2 0 0 1 2-2h12v4"/><path d="M3 7v11a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1.1"/>',
+    coins: '<ellipse cx="9" cy="7" rx="6" ry="3"/><path d="M3 7v5c0 1.7 2.7 3 6 3s6-1.3 6-3V7"/><path d="M15 10.5c3 .1 6 1.2 6 2.8v4c0 1.7-2.7 3-6 3-2 0-3.8-.5-4.9-1.3"/>',
+    bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+    userplus: '<circle cx="9" cy="8" r="3.6"/><path d="M2.5 20c.8-3.8 3.4-5.5 6.5-5.5s5.7 1.7 6.5 5.5"/><path d="M19 8v6M16 11h6"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5" opacity=".5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/>'
+  };
+  function icon(name, size) { return '<svg viewBox="0 0 24 24" width="' + (size || 20) + '" height="' + (size || 20) + '" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>'; }
+
+  // Big tile: icon on the left, name, value, and how it moved against last month.
+  function statTile(iconName, values) {
+    let i = 0;
+    const b = el("button", "stat"); b.type = "button";
+    const ic = el("span", "ico"); ic.innerHTML = icon(iconName, 22);
+    const tx = el("span", "txt");
+    const t = el("span", "t"), n = el("span", "n"), dl = el("span", "dl");
+    tx.appendChild(t); tx.appendChild(n); tx.appendChild(dl);
+    b.appendChild(ic); b.appendChild(tx);
+    const draw = () => {
+      const v = values[i];
+      t.textContent = v.t || ""; n.textContent = v.n; n.classList.toggle("sm", String(v.n).length > 11);
+      dl.className = "dl";
+      if (v.pct === null || v.pct === undefined || !isFinite(v.pct)) { dl.textContent = (v.l || "") + (values.length > 1 ? " · tap" : ""); }
+      else {
+        const up = v.pct >= 0;
+        dl.classList.add(up ? "up" : "down");
+        dl.textContent = (up ? "\u2191 +" : "\u2193 ") + v.pct.toFixed(1) + "%";
+        const sm = el("small", "", "vs last month"); dl.appendChild(sm);
+      }
+    };
+    b.addEventListener("click", () => { if (values.length > 1) { i = (i + 1) % values.length; draw(); } });
+    b.setValue = (k, val) => { values[k].n = val; draw(); };
+    b.setPct = (k, p) => { values[k].pct = p; draw(); };
+    draw();
+    return b;
+  }
+
+  // Two smooth lines (revenue + expenses), a dotted marker and a dark bubble on the chosen month.
+  function duoChart(months, onPick) {
+    const W = 520, H = 236, L = 46, B = 28, T = 34, R = 14;
+    const rev = months.map((m) => Number(m.revenue || 0));
+    const exp = months.map((m) => Number(m.refunds || 0) + Number(m.costs || 0));
+    let max = Math.max.apply(null, [1000].concat(rev, exp));
+    const mag = Math.pow(10, Math.floor(Math.log10(max)));
+    max = Math.ceil(max / mag * 2) / 2 * mag;
+    const svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img" });
+    const defs = sv("defs"); const g = sv("linearGradient", { id: "rvg", x1: 0, y1: 0, x2: 0, y2: 1 });
+    g.appendChild(sv("stop", { offset: "0%", "stop-color": "#6B4A32", "stop-opacity": ".22" }));
+    g.appendChild(sv("stop", { offset: "100%", "stop-color": "#6B4A32", "stop-opacity": "0" }));
+    defs.appendChild(g); svg.appendChild(defs);
+    for (let k = 0; k <= 4; k++) {
+      const y = T + (H - T - B) * (1 - k / 4);
+      svg.appendChild(sv("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#6B4A32", "stroke-opacity": ".08", "stroke-width": 1 }));
+      svg.appendChild(sv("text", { x: L - 8, y: y + 4, "text-anchor": "end", "font-size": 12, fill: "#8B7968" }, nairaShort(max * k / 4)));
+    }
+    const n = months.length, step = n > 1 ? (W - L - R) / (n - 1) : 0;
+    const X = (k) => n > 1 ? L + k * step : (L + W - R) / 2;
+    const Y = (v) => T + (H - T - B) * (1 - v / max);
+    const lo = H - B;
+    const curve = (pts) => {
+      let d = "M" + pts[0][0] + " " + pts[0][1];
+      for (let k = 0; k < pts.length - 1; k++) {
+        const p0 = pts[k - 1] || pts[k], p1 = pts[k], p2 = pts[k + 1], p3 = pts[k + 2] || p2;
+        const c1y = Math.min(lo, Math.max(T, p1[1] + (p2[1] - p0[1]) / 6)), c2y = Math.min(lo, Math.max(T, p2[1] - (p3[1] - p1[1]) / 6));
+        d += " C" + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(1) + " " + c1y.toFixed(1) + " " + (p2[0] - (p3[0] - p1[0]) / 6).toFixed(1) + " " + c2y.toFixed(1) + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+      }
+      return d;
+    };
+    if (n) {
+      const pr = rev.map((v, k) => [X(k), Y(v)]), pe = exp.map((v, k) => [X(k), Y(v)]);
+      if (n > 1) svg.appendChild(sv("path", { d: curve(pr) + " L" + pr[n - 1][0] + " " + lo + " L" + pr[0][0] + " " + lo + " Z", fill: "url(#rvg)" }));
+      if (n > 1) {
+        svg.appendChild(sv("path", { d: curve(pe), fill: "none", stroke: "#D8BDA3", "stroke-width": 2.4, "stroke-linecap": "round" }));
+        svg.appendChild(sv("path", { d: curve(pr), fill: "none", stroke: "#6B4A32", "stroke-width": 2.8, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      }
+    }
+    months.forEach((m, k) => svg.appendChild(sv("text", { x: X(k), y: H - 8, "text-anchor": "middle", "font-size": 12, fill: "#8B7968" }, MONTHS[Number(m.month.split("-")[1]) - 1])));
+    const over = sv("g"); svg.appendChild(over);
+    const pick = (k) => {
+      while (over.firstChild) over.removeChild(over.firstChild);
+      if (!n) return;
+      const x = X(k), y = Y(rev[k]), ye = Y(exp[k]);
+      over.appendChild(sv("line", { x1: x, x2: x, y1: T, y2: lo, stroke: "#6B4A32", "stroke-opacity": ".35", "stroke-dasharray": "3 4" }));
+      over.appendChild(sv("circle", { cx: x, cy: ye, r: 4, fill: "#fff", stroke: "#D8BDA3", "stroke-width": 2 }));
+      over.appendChild(sv("circle", { cx: x, cy: y, r: 5.5, fill: "#fff", stroke: "#6B4A32", "stroke-width": 2.6 }));
+      const label = nairaFull(rev[k]), bw = Math.max(64, label.length * 8 + 20), bh = 26;
+      const bx = Math.min(W - R - bw, Math.max(L, x - bw / 2)), by = Math.max(2, y - bh - 12);
+      over.appendChild(sv("rect", { x: bx, y: by, width: bw, height: bh, rx: 9, fill: "#6B4A32" }));
+      over.appendChild(sv("text", { x: bx + bw / 2, y: by + 17.5, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#fff" }, label));
+      onPick(k);
+    };
+    months.forEach((m, k) => {
+      const hit = sv("rect", { x: X(k) - (step || 60) / 2, y: 0, width: step || 120, height: H, fill: "transparent", style: "cursor:pointer" });
+      hit.addEventListener("click", () => pick(k));
+      hit.addEventListener("mouseenter", () => pick(k));
+      svg.appendChild(hit);
+    });
+    svg.pickLast = () => pick(n - 1);
+    return svg;
+  }
+
+  function donut(slices, centerBig, centerSmall) {
+    const S = 168, c = S / 2, r = 60, sw = 28, circ = 2 * Math.PI * r;
+    const svg = sv("svg", { viewBox: "0 0 " + S + " " + S, role: "img" });
+    const total = slices.reduce((t, s) => t + s.v, 0);
+    svg.appendChild(sv("circle", { cx: c, cy: c, r: r, fill: "none", stroke: "#EFE2D4", "stroke-width": sw }));
+    let off = 0;
+    if (total > 0) slices.forEach((s) => {
+      const len = s.v / total * circ;
+      if (len <= 0) return;
+      svg.appendChild(sv("circle", { cx: c, cy: c, r: r, fill: "none", stroke: s.color, "stroke-width": sw, "stroke-dasharray": Math.max(len - 1.5, 0.5) + " " + circ, "stroke-dashoffset": -off, transform: "rotate(-90 " + c + " " + c + ")" }));
+      off += len;
+    });
+    svg.appendChild(sv("text", { x: c, y: c + 2, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: "#111" }, centerBig));
+    svg.appendChild(sv("text", { x: c, y: c + 19, "text-anchor": "middle", "font-size": 11, fill: "#8B7968" }, centerSmall));
+    return svg;
+  }
+
+  let wantMeters = false;
+  function scrollMeters() { const m = $("meters"); if (m) m.scrollIntoView({ behavior: "smooth", block: "center" }); }
+
   async function loadHome() {
     const d = await refreshAttn();
     if (!d) { note("Could not load the numbers. Please try again.", true); return; }
     const list = $("list"); list.textContent = "";
     const home = el("div", "home"); list.appendChild(home);
+    const months = d.months || [];
+    const last = months[months.length - 1], prev = months[months.length - 2];
+    const pct = (k) => (last && prev && Number(prev[k]) > 0) ? (Number(last[k]) - Number(prev[k])) / Number(prev[k]) * 100 : null;
 
+    // ---- 4 big tiles ----
     const tiles = el("div", "tiles"); home.appendChild(tiles);
     const earnP = sb.rpc("admin_earnings");
-    const tEarn = tile([{ t: "BODEGS earned", n: "...", l: "Our share only. Sellers' money not included" }]);
-    const tSell = tile([{ t: "Sellers earned", n: "...", l: "Paid to sellers from delivered orders" }]);
-    tEarn.classList.add("dark");
-    tiles.appendChild(tEarn);
-    tiles.appendChild(tSell);
+    const tEarn = statTile("wallet", [{ t: "BODEGS earned", n: "...", l: "Our share only", pct: pct("revenue") }]);
+    const tSell = statTile("coins", [{ t: "Sellers earned", n: "...", l: "Paid to sellers", pct: pct("payouts") }]);
+    tiles.appendChild(tEarn); tiles.appendChild(tSell);
     earnP.then(({ data: e, error: ee }) => {
       if (ee || !e) { tEarn.setValue(0, "-"); tSell.setValue(0, "-"); return; }
       tEarn.setValue(0, nairaFull(e.bodegs_earns));
       tSell.setValue(0, nairaFull(e.seller_payouts));
     });
-    tiles.appendChild(tile([{ t: "Sales this month", n: nairaFull(d.sales_month), l: d.orders_month + " orders" }, { t: "Sales all time", n: nairaFull(d.sales_all), l: d.orders_paid + " orders" }]));
-    tiles.appendChild(tile([{ t: "New accounts", n: d.accounts_7d, l: "Last 7 days" }, { t: "New accounts", n: d.accounts_30d, l: "Last 30 days" }, { t: "All accounts", n: d.accounts_total, l: "Everyone signed up" }]));
-    tiles.appendChild(tile([{ t: "Total buyers", n: d.buyers_total, l: "People who can buy" }]));
-    tiles.appendChild(tile([{ t: "New sellers", n: d.sellers_7d, l: "Last 7 days" }, { t: "New sellers", n: d.sellers_30d, l: "Last 30 days" }]));
-    tiles.appendChild(tile([{ t: "Total sellers", n: d.sellers_total, l: "Approved boutiques" }]));
-    tiles.appendChild(tile([{ t: "In transit", n: d.in_transit || 0, l: "Items on the way to buyers" }, { t: "Paid orders", n: d.orders_paid, l: "All time" }, { t: "Products", n: d.products, l: "Listed on BODEGS" }]));
+    tiles.appendChild(statTile("bag", [{ t: "Sales this month", n: nairaFull(d.sales_month), l: d.orders_month + " orders", pct: pct("sales") }, { t: "Sales all time", n: nairaFull(d.sales_all), l: d.orders_paid + " orders" }]));
+    tiles.appendChild(statTile("userplus", [{ t: "New accounts", n: d.accounts_7d, l: "Last 7 days" }, { t: "New accounts", n: d.accounts_30d, l: "Last 30 days" }, { t: "All accounts", n: d.accounts_total, l: "Everyone signed up" }]));
 
-    // Chart card: swipe between revenue and expenses
-    const months = d.months || [];
+    // ---- Revenue vs Expenses line chart ----
     const card = el("div", "card c-chart"); home.appendChild(card);
-    const seg = el("div", "seg");
-    const bRev = el("button", "on", "Revenue"), bExp = el("button", "", "Expenses");
-    bRev.type = bExp.type = "button"; seg.appendChild(bRev); seg.appendChild(bExp); card.appendChild(seg);
-    const slides = el("div", "slides"); card.appendChild(slides);
-    const s1 = el("div", "slide"), s2 = el("div", "slide"); slides.appendChild(s1); slides.appendChild(s2);
-
-    const cap1 = el("p", "cap"), cap2 = el("p", "cap");
-    const sum = (k) => months.reduce((t, m) => t + Number(m[k] || 0), 0);
-    const showRev = (i) => { const m = months[i]; cap1.textContent = ""; const b = el("b", "", monthName(m.month)); cap1.appendChild(b); cap1.appendChild(document.createTextNode(": revenue " + nairaFull(m.revenue) + " · sales " + nairaFull(m.sales))); };
-    const showExp = (i) => {
-      const m = months[i]; const out = Number(m.payouts) + Number(m.refunds) + Number(m.costs);
-      cap2.textContent = ""; cap2.appendChild(el("b", "", monthName(m.month)));
-      cap2.appendChild(document.createTextNode(": payouts " + nairaFull(m.payouts) + " · refunds " + nairaFull(m.refunds) + " · my costs " + nairaFull(m.costs) + " · profit " + nairaFull(Number(m.revenue) - out)));
-    };
-    s1.appendChild(el("h2", "", "Monthly revenue"));
-    s1.appendChild(el("p", "cap", "BODEGS's " + d.commission_percent + "% on delivered items plus cancellation fees and your markup. Tap a point. Swipe for expenses."));
-    s1.appendChild(chart(months, [{ key: "revenue", color: "#728156" }], showRev));
-    s1.appendChild(cap1);
-    s2.appendChild(el("h2", "", "Monthly expenses"));
+    const head = el("div", "chead"); card.appendChild(head);
+    head.appendChild(el("h2", "", "Revenue vs Expenses"));
     const lg = el("div", "legend");
-    [["#728156", "Seller payouts"], ["#98A77C", "Refunds"], ["#111", "My costs"]].forEach((x) => { const sp = el("span"); const i = el("i"); i.style.background = x[0]; sp.appendChild(i); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); });
-    s2.appendChild(lg);
-    s2.appendChild(chart(months, [{ key: "payouts", color: "#728156" }, { key: "refunds", color: "#98A77C" }, { key: "costs", color: "#111" }], showExp));
-    s2.appendChild(cap2);
-    if (months.length) { showRev(months.length - 1); showExp(months.length - 1); }
-    const go = (n) => { slides.scrollTo({ left: n * slides.clientWidth, behavior: "smooth" }); };
-    bRev.addEventListener("click", () => go(0)); bExp.addEventListener("click", () => go(1));
-    slides.addEventListener("scroll", () => { const n = Math.round(slides.scrollLeft / slides.clientWidth); bRev.classList.toggle("on", n === 0); bExp.classList.toggle("on", n === 1); });
-    const tot = el("p", "cap"); tot.textContent = "Last 12 months: revenue " + nairaFull(sum("revenue")) + " · expenses " + nairaFull(sum("payouts") + sum("refunds") + sum("costs")) + ". Add your own costs under Costs.";
-    card.appendChild(tot);
+    [["#6B4A32", "Revenue"], ["#D8BDA3", "Expenses"]].forEach((x) => { const sp = el("span"); const i = el("i"); i.style.background = x[0]; sp.appendChild(i); sp.appendChild(document.createTextNode(x[1])); lg.appendChild(sp); });
+    head.appendChild(lg);
+    const cap = el("p", "cap");
+    const svg = duoChart(months, (k) => {
+      const m = months[k]; cap.textContent = "";
+      cap.appendChild(el("b", "", monthName(m.month)));
+      cap.appendChild(document.createTextNode(": revenue " + nairaFull(m.revenue) + " · expenses " + nairaFull(Number(m.refunds) + Number(m.costs)) + " (refunds " + nairaFull(m.refunds) + ", your costs " + nairaFull(m.costs) + ") · sales " + nairaFull(m.sales)));
+    });
+    card.appendChild(svg); card.appendChild(cap);
+    if (months.length) svg.pickLast(); else cap.textContent = "No sales yet. The chart fills in as orders are delivered.";
+    card.appendChild(el("p", "cap", "Revenue is BODEGS's " + d.commission_percent + "% plus cancellation fees and your markup. Expenses are refunds plus the costs you add under Costs. Tap a month."));
 
-    // What BODEGS earns: the markup you kept (after discounts) plus the 15% seller commission, on delivered orders.
+    // ---- Where the money goes (donut) ----
+    const sum = (k) => months.reduce((t, m) => t + Number(m[k] || 0), 0);
+    const slices = [
+      { name: "Seller payouts", v: sum("payouts"), color: "#6B4A32" },
+      { name: "BODEGS revenue", v: sum("revenue"), color: "#B58B66" },
+      { name: "Refunds", v: sum("refunds"), color: "#D8BDA3" },
+      { name: "My costs", v: sum("costs"), color: "#EFE2D4" }
+    ];
+    const tot = slices.reduce((t, s) => t + s.v, 0);
+    const dc = el("div", "card c-donut"); home.appendChild(dc);
+    dc.appendChild(el("h2", "", "Where the money goes"));
+    const dbody = el("div", "dbody"); dc.appendChild(dbody);
+    dbody.appendChild(donut(slices, nairaShort(tot), "Last 12 months"));
+    const dl = el("div", "dlegend"); dbody.appendChild(dl);
+    slices.forEach((s) => {
+      const r = el("div", "dl-row"); const dot = el("i"); dot.style.background = s.color;
+      r.appendChild(dot); r.appendChild(el("span", "nm", s.name)); r.appendChild(el("b", "", tot > 0 ? Math.round(s.v / tot * 100) + "%" : "0%"));
+      dl.appendChild(r);
+    });
+    if (tot <= 0) dc.appendChild(el("p", "cap", "Nothing yet. This fills in after the first delivered orders."));
+
+    // ---- Recent staff activity ----
+    const act = el("div", "card c-act"); home.appendChild(act);
+    const ah = el("div", "chead"); act.appendChild(ah);
+    ah.appendChild(el("h2", "", "Recent staff activity"));
+    const va = el("button", "link", "View all \u2192"); va.type = "button"; va.addEventListener("click", () => goTo("staff")); ah.appendChild(va);
+    const actBody = el("div"); act.appendChild(actBody);
+    actBody.appendChild(el("p", "cap", "Loading..."));
+    sb.rpc("admin_staff_activity", { p_limit: 5 }).then(({ data: rows, error: er }) => {
+      actBody.textContent = "";
+      if (er) { actBody.appendChild(el("p", "cap", "Run staff_1.sql in Supabase to switch staff accounts on.")); return; }
+      renderActivity(actBody, rows || []);
+    });
+
+    // ---- Is it time to upgrade? (progress bars) ----
+    const mt = el("div", "card c-meter"); mt.id = "meters"; home.appendChild(mt);
+    const mh = el("div", "chead"); mt.appendChild(mh);
+    mh.appendChild(el("h2", "", "Is it time to upgrade?"));
+    mt.appendChild(el("p", "cap", "Free plan limits. When a bar passes 70%, plan to clean up or upgrade."));
+    mt.appendChild(meter("Database", Number(d.db_bytes), LIMITS.db, mb(d.db_bytes) + " of " + mb(LIMITS.db)));
+    mt.appendChild(meter("Photos", Number(d.storage_bytes), LIMITS.storage, mb(d.storage_bytes) + " of " + mb(LIMITS.storage)));
+    mt.appendChild(meter("Accounts", Number(d.accounts_total), LIMITS.accounts, d.accounts_total + " of " + LIMITS.accounts.toLocaleString("en-NG")));
+
+    // ---- What BODEGS earns ----
     const earn = el("div", "card c-earn"); home.appendChild(earn);
     earn.appendChild(el("h2", "", "What BODEGS earns"));
     const earnBody = el("p", "cap", "Loading..."); earn.appendChild(earnBody);
@@ -1245,7 +1489,7 @@
       if (ee || !e) { earnBody.textContent = "Run markup_1.sql in Supabase to see this."; return; }
       earnBody.remove();
       const m2 = (n) => { n = Number(n) || 0; const w = Math.abs(n - Math.round(n)) < 0.005; return "\u20A6" + n.toLocaleString("en-NG", { minimumFractionDigits: w ? 0 : 2, maximumFractionDigits: 2 }); };
-      const row = (a, b, bold) => { const r = el("div", "costrow"); r.style.cssText = "display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(128,128,128,.18);"; const x = el("span", "", a), y = el(bold ? "b" : "span", "", b); r.appendChild(x); r.appendChild(y); earn.appendChild(r); };
+      const row = (a, b, bold) => { const r = el("div", "costrow"); r.style.cssText = "display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid rgba(107,74,50,.12);"; const x = el("span", "", a), y = el(bold ? "b" : "span", "", b); r.appendChild(x); r.appendChild(y); earn.appendChild(r); };
       earn.appendChild(el("p", "cap", "Delivered orders only, not counting refunds. " + (e.items || 0) + " items."));
       row("Buyers paid", m2(e.buyers_paid));
       row("Sellers' own prices", m2(e.seller_prices));
@@ -1257,27 +1501,15 @@
       row("BODEGS earns", m2(e.bodegs_earns), true);
     });
 
-    // Capacity
-    const cap = el("div", "card c-cap"); home.appendChild(cap);
-    cap.appendChild(el("h2", "", "Is it time to upgrade?"));
-    cap.appendChild(el("p", "cap", "Free plan limits. When a bar passes 70%, plan to clean up or upgrade."));
-    cap.appendChild(meter("Database", Number(d.db_bytes), LIMITS.db, mb(d.db_bytes) + " of " + mb(LIMITS.db)));
-    cap.appendChild(meter("File storage (photos)", Number(d.storage_bytes), LIMITS.storage, mb(d.storage_bytes) + " of " + mb(LIMITS.storage)));
-    cap.appendChild(meter("Accounts", Number(d.accounts_total), LIMITS.accounts, d.accounts_total + " of " + LIMITS.accounts.toLocaleString("en-NG")));
-
-    // Staff activity (owner only)
-    const act = el("div", "card c-cap"); home.appendChild(act);
-    act.appendChild(el("h2", "", "Staff activity"));
-    const actBody = el("div"); act.appendChild(actBody);
-    actBody.appendChild(el("p", "cap", "Loading..."));
-    sb.rpc("admin_staff_activity", { p_limit: 10 }).then(({ data: rows, error: er }) => {
-      actBody.textContent = "";
-      if (er) { actBody.appendChild(el("p", "cap", "Run staff_1.sql in Supabase to switch staff accounts on.")); return; }
-      renderActivity(actBody, rows || []);
-      const mb = el("button", "btn go", "Manage staff"); mb.type = "button"; mb.style.marginTop = "10px";
-      mb.addEventListener("click", () => goTo("staff"));
-      actBody.appendChild(mb);
-    });
+    // ---- More numbers ----
+    const more = el("div", "card c-more"); home.appendChild(more);
+    more.appendChild(el("h2", "", "More numbers"));
+    const mg = el("div", "mgrid"); more.appendChild(mg);
+    mg.appendChild(tile([{ t: "Total buyers", n: d.buyers_total, l: "People who can buy" }]));
+    mg.appendChild(tile([{ t: "Total sellers", n: d.sellers_total, l: "Approved boutiques" }]));
+    mg.appendChild(tile([{ t: "New sellers", n: d.sellers_7d, l: "Last 7 days" }, { t: "New sellers", n: d.sellers_30d, l: "Last 30 days" }]));
+    mg.appendChild(tile([{ t: "In transit", n: d.in_transit || 0, l: "Items on the way to buyers" }, { t: "Paid orders", n: d.orders_paid, l: "All time" }, { t: "Products", n: d.products, l: "Listed on BODEGS" }]));
+    if (wantMeters) { wantMeters = false; setTimeout(scrollMeters, 80); }
   }
 
   function fmtDT(v) { if (!v) return ""; const d = new Date(v); return isNaN(d) ? "" : d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); }
@@ -2004,6 +2236,9 @@
     if (isStaff && OWNER_ONLY.indexOf(status) !== -1) status = "hub";
     note("Loading...");
     try { history.replaceState(null, "", "#" + status); } catch (e) {}
+    $("sub").hidden = status !== "home";
+    $("sub").textContent = "Here is how BODEGS is doing.";
+    $("datepill").hidden = status !== "home" || isStaff;
     if (status === "home") {
       const hr = new Date().getHours();
       $("title").textContent = (hr < 12 ? "Good morning" : hr < 17 ? "Good afternoon" : "Good evening") + (adminName ? ", " + adminName : "") + "!";
@@ -2083,6 +2318,24 @@
       load();
     });
   });
+
+  (function () {
+    $("sbIcon").innerHTML = icon("layers", 24);
+    $("bellIcon").innerHTML = icon("bell", 20);
+    $("bell").hidden = false;
+    const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1), lastd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    $("dpIcon").innerHTML = icon("cal", 18);
+    $("dpText").textContent = MONTHS[first.getMonth()] + " " + first.getDate() + " \u2013 " + MONTHS[lastd.getMonth()] + " " + lastd.getDate();
+    $("bell").addEventListener("click", () => {
+      const d = lastDash || {};
+      const target = Number(d.need_hub) ? "hub" : Number(d.need_apps) ? "pending" : (Number(d.need_reports) || Number(d.need_refunds)) ? "reports" : "hub";
+      goTo(target);
+    });
+    $("sbUsage").addEventListener("click", () => {
+      if (!BIG_SCREEN) openDrawer(false);
+      if (status === "home") { scrollMeters(); } else { wantMeters = true; goTo("home"); }
+    });
+  })();
 
   (async function start() {
     const user = await currentUser();
