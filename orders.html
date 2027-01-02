@@ -993,7 +993,7 @@
       const reps = lines.map(p => reportStatus[String(p.id)]).filter(Boolean);
       const active = reps.filter(r => ["open", "return_approved", "return_sent", "refund_due"].includes(r.status));
       const refunded = reps.filter(r => r.status === "refunded");
-      const label = active.length && active.every(r => r.kind === "hub_damage") ? "Refund in progress" : "Return in progress";
+      const label = active.length && active.every(r => r.kind === "hub_damage" || r.kind === "seller_decline") ? "Refund in progress" : "Return in progress";
       return { reps, active, refunded, label, allRefunded: lines.length > 0 && refunded.length === lines.length };
     }
     function orderStage(order) {
@@ -1317,7 +1317,9 @@
         const nm = p.name || "Item";
         const list = [];
         if (r.status === "refunded") list.push(["Refunded", nm + ": " + money(r.refund_amount) + " has been refunded to you. We are sorry for the inconvenience.", r.refunded_at]);
-        if (r.kind === "hub_damage") {
+        if (r.kind === "seller_decline") {
+          list.push(["Seller could not send this item", nm + ": the seller was not able to send it, so we are refunding you in full. We are sorry for the inconvenience.", r.created_at]);
+        } else if (r.kind === "hub_damage") {
           list.push(["Damaged before reaching our hub", nm + ": it arrived at our hub damaged, so we are refunding you in full. We are sorry for the inconvenience.", r.created_at]);
         } else {
           if (r.return_received_at) list.push(["Return received", nm + ": we received your item back at our hub." + (r.fault ? (Number(r.return_fee_percent) > 0 ? " A " + r.return_fee_percent + "% return fee for transport applies." : " No return fee applies.") : ""), r.return_received_at]);
@@ -1346,7 +1348,7 @@
         : order.paid ? "Paid · preparing your order"
         : "Awaiting payment";
       const bannerClass = cancelled ? "cancelled" : (ret.allRefunded || ret.active.length || ret.refunded.length) ? "refund" : (order.paid ? "good" : "wait");
-      const RET_EVENTS = ["Refunded", "Return received", "You sent the item back", "Return approved", "Problem reported", "Rejected at the door", "Damaged before reaching our hub"];
+      const RET_EVENTS = ["Refunded", "Return received", "You sent the item back", "Return approved", "Problem reported", "Rejected at the door", "Damaged before reaching our hub", "Seller could not send this item"];
 
       const steps = `
         <div class="od-banner dk-skip ${bannerClass}">

@@ -111,7 +111,7 @@
 
     <section class="card step" data-step="2" hidden>
       <h2>Your boutique</h2>
-      <p class="lead">Tell buyers what you sell.</p>
+      <p class="lead">Tell buyers what you sell. We are opening in Abuja first, so only Abuja boutiques can apply for now.</p>
       <div class="field">
         <label class="lbl" for="boutiqueName">Boutique name</label>
         <input id="boutiqueName" type="text" required>
@@ -130,8 +130,52 @@
         </select>
       </div>
       <div class="field">
-        <label class="lbl" for="city">Shop or warehouse city / state</label>
-        <input id="city" type="text" required>
+        <label class="lbl" for="state">State where your shop or warehouse is</label>
+        <select id="state" required>
+          <option value="">Choose your state</option>
+          <option value="Abuja">FCT (Abuja)</option>
+          <option disabled>Abia (coming soon)</option>
+          <option disabled>Adamawa (coming soon)</option>
+          <option disabled>Akwa Ibom (coming soon)</option>
+          <option disabled>Anambra (coming soon)</option>
+          <option disabled>Bauchi (coming soon)</option>
+          <option disabled>Bayelsa (coming soon)</option>
+          <option disabled>Benue (coming soon)</option>
+          <option disabled>Borno (coming soon)</option>
+          <option disabled>Cross River (coming soon)</option>
+          <option disabled>Delta (coming soon)</option>
+          <option disabled>Ebonyi (coming soon)</option>
+          <option disabled>Edo (coming soon)</option>
+          <option disabled>Ekiti (coming soon)</option>
+          <option disabled>Enugu (coming soon)</option>
+          <option disabled>Gombe (coming soon)</option>
+          <option disabled>Imo (coming soon)</option>
+          <option disabled>Jigawa (coming soon)</option>
+          <option disabled>Kaduna (coming soon)</option>
+          <option disabled>Kano (coming soon)</option>
+          <option disabled>Katsina (coming soon)</option>
+          <option disabled>Kebbi (coming soon)</option>
+          <option disabled>Kogi (coming soon)</option>
+          <option disabled>Kwara (coming soon)</option>
+          <option disabled>Lagos (coming soon)</option>
+          <option disabled>Nasarawa (coming soon)</option>
+          <option disabled>Niger (coming soon)</option>
+          <option disabled>Ogun (coming soon)</option>
+          <option disabled>Ondo (coming soon)</option>
+          <option disabled>Osun (coming soon)</option>
+          <option disabled>Oyo (coming soon)</option>
+          <option disabled>Plateau (coming soon)</option>
+          <option disabled>Rivers (coming soon)</option>
+          <option disabled>Sokoto (coming soon)</option>
+          <option disabled>Taraba (coming soon)</option>
+          <option disabled>Yobe (coming soon)</option>
+          <option disabled>Zamfara (coming soon)</option>
+        </select>
+        <p class="hint" style="margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.4">BODEGS is opening in Abuja first. Boutiques in other states are coming soon.</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="area">Area or district in Abuja</label>
+        <input id="area" type="text" placeholder="e.g. Gwarinpa, Gosa, Wuse" required>
       </div>
       <div class="field">
         <label class="lbl" for="about">About your boutique</label>
@@ -329,7 +373,7 @@
         boutiqueName: $("boutiqueName").value.trim(),
         phone: $("phone").value.trim(),
         email: $("email").value.trim(),
-        city: $("city").value.trim(),
+        city: $("area").value.trim() + ", Abuja",
         category: $("category").value,
         about: $("about").value.trim(),
         social: $("social").value.trim(),
@@ -356,6 +400,8 @@
       let text = "Could not send your application. Please check your connection and try again.";
       if (err && /boutique_name_taken/.test(String(err.message || ""))) {
         text = "Sorry, a boutique with this name (or one very close to it) already exists on BODEGS. Please go back to step 2 and choose another name.";
+      } else if (err && /state_not_open/.test(String(err.message || ""))) {
+        text = "BODEGS is only open to boutiques in Abuja for now. Other states are coming soon.";
       } else if (err && err.code === "23505") {
         text = "You already have an application under review, or this CAC number has already been used.";
       }

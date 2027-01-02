@@ -711,7 +711,7 @@
   const fromHash = () => { const h = location.hash.replace("#", ""); return VIEWS.indexOf(h) >= 0 ? h : null; };
   let currentView = fromHash() || saved("view", "dashboard");
   if (VIEWS.indexOf(currentView) < 0) currentView = "dashboard";
-  let orderFilter = saved("orders", "toship");
+  let orderFilter = saved("orders", "confirm");
   let payFilter = saved("pay", "earnings");
 
   async function loadOrders() {
@@ -721,8 +721,16 @@
     return true;
   }
 
-  const isOpen = (o) => !o.shipped_at && o.order_status !== "cancelled";
-  const isShipped = (o) => !!o.shipped_at && o.order_status !== "cancelled";
+  // New order steps: confirm -> pack -> pickup -> shipped (on its way to the hub) -> delivered.
+  // "legacy" = the database update for the new steps is not installed yet, so the old single step is used.
+  const legacy = (o) => !("accepted_at" in o);
+  const isDeclined = (o) => !!o.declined_at;
+  const isCancelled = (o) => o.order_status === "cancelled";
+  const isConfirm = (o) => !legacy(o) && !isDeclined(o) && !isCancelled(o) && !o.accepted_at && !o.shipped_at;
+  const isPack = (o) => !legacy(o) && !isDeclined(o) && !isCancelled(o) && !!o.accepted_at && !o.packed_at && !o.shipped_at;
+  const isPickup = (o) => !legacy(o) && !isDeclined(o) && !isCancelled(o) && !!o.packed_at && !o.shipped_at;
+  const isOpen = (o) => legacy(o) ? (!o.shipped_at && !isCancelled(o)) : (isConfirm(o) || isPack(o));
+  const isShipped = (o) => !!o.shipped_at && !isDeclined(o) && !isCancelled(o);
   const lineTotal = (o) => Number(o.qty) * Number(o.price);
   const sumOf = (list) => list.reduce((t, o) => t + lineTotal(o), 0);
   const ok = () => Array.isArray(orders);
@@ -741,7 +749,7 @@
     const box = $("stats");
     box.textContent = "";
     [[live, "Live products"], [soldOut, "Sold out"],
-     [ok() ? toShipCount() : "–", "To ship"],
+     [ok() ? toShipCount() : "–", "To do"],
      [ok() ? orders.filter(isShipped).length : "–", "Shipped"]].forEach((x) => {
       const tile = el("div", "stat");
       tile.appendChild(el("b", "", String(x[0])));
@@ -760,7 +768,7 @@
   let returnCosts = [];
   const rnd = (n) => Math.round(n);
   const netOf = (o) => rnd(lineTotal(o) * (1 - commissionPct / 100));
-  const liveLines = () => ok() ? orders.filter((o) => o.order_status !== "cancelled") : [];
+  const liveLines = () => ok() ? orders.filter((o) => o.order_status !== "cancelled" && !o.declined_at) : [];
   const sumNet = (list) => list.reduce((t, o) => t + netOf(o), 0);
   const sumPay = (st) => payouts.filter((x) => x.status === st).reduce((t, x) => t + Number(x.amount), 0);
 
@@ -976,6 +984,34 @@
     renderAll();
   }
 
+  async function respondOrder(o, accept, reason, button) {
+    button.disabled = true;
+    const { data, error } = await sb.rpc("seller_respond_item", { p_item_id: o.item_id, p_accept: accept, p_reason: reason || null });
+    if (error || !["accepted", "declined"].includes(data)) {
+      toast(data === "already_declined" ? "This order was already cancelled." : "Could not update this order. Please try again.", true);
+      button.disabled = false;
+      await loadOrders(); renderAll();
+      return;
+    }
+    if (accept) { o.accepted_at = new Date().toISOString(); toast("Order accepted. Please pack it."); }
+    else { o.declined_at = new Date().toISOString(); o.decline_reason = reason || null; toast("Order declined. The buyer will be refunded."); }
+    renderAll();
+  }
+
+  async function packOrder(o, packed, button) {
+    button.disabled = true;
+    const { data, error } = await sb.rpc("seller_pack_item", { p_item_id: o.item_id, p_packed: packed });
+    if (error || !["packed", "unpacked"].includes(data)) {
+      toast(data === "already_collected" ? "A pickup is already booked for this item." : "Could not update this order. Please try again.", true);
+      button.disabled = false;
+      await loadOrders(); renderAll();
+      return;
+    }
+    o.packed_at = packed ? new Date().toISOString() : null;
+    toast(packed ? "Marked as packed. BODEGS will arrange the pickup." : "Moved back to To pack.");
+    renderAll();
+  }
+
   // Sellers never see the buyer's address: items go to the BODEGS central hub first.
   let hubInfo = { name: "BODEGS central hub", address: "" };
   async function loadHub() {
@@ -998,10 +1034,14 @@
 
     const top = el("div", "top");
     top.appendChild(el("span", "", "Order #" + String(o.order_id).slice(0, 8).toUpperCase() + " · " + shortDate(o.ordered_at)));
-    let label = "To ship", cls = "todo";
-    if (o.order_status === "cancelled") { label = "Cancelled"; cls = "cancel"; }
+    let label = legacy(o) ? "To ship" : "Confirm", cls = "todo";
+    if (isCancelled(o)) { label = "Cancelled"; cls = "cancel"; }
+    else if (isDeclined(o)) { label = "Declined"; cls = "cancel"; }
     else if (o.delivered_at) { label = "Delivered " + shortDate(o.delivered_at); cls = "done"; }
     else if (o.shipped_at) { label = "Shipped " + shortDate(o.shipped_at); cls = "done"; }
+    else if (!legacy(o) && o.pickup_booked_at) { label = "Pickup booked"; cls = "done"; }
+    else if (!legacy(o) && o.packed_at) { label = "Waiting for pickup"; cls = "done"; }
+    else if (!legacy(o) && o.accepted_at) { label = "Pack it"; cls = "todo"; }
     top.appendChild(el("span", "chip2 " + cls, label));
     card.appendChild(top);
 
@@ -1031,17 +1071,53 @@
     if (o.buyer_phone) {
       buyer.appendChild(el("p", "", maskPhone(o.buyer_phone)));
     }
-    const hub = el("p", "hub");
-    hub.appendChild(el("b", "", "Send to " + hubInfo.name));
-    if (hubInfo.address) hub.appendChild(el("span", "", hubInfo.address));
-    buyer.appendChild(hub);
+    if (legacy(o)) {
+      const hub = el("p", "hub");
+      hub.appendChild(el("b", "", "Send to " + hubInfo.name));
+      if (hubInfo.address) hub.appendChild(el("span", "", hubInfo.address));
+      buyer.appendChild(hub);
+    }
     card.appendChild(buyer);
 
-    if (o.order_status !== "cancelled" && !o.delivered_at) {
-      const btn = el("button", "btn " + (o.shipped_at ? "ghost" : "primary"), o.shipped_at ? "Undo shipped" : "Mark as shipped");
-      btn.type = "button";
-      btn.addEventListener("click", () => markShipped(o, btn));
-      card.appendChild(btn);
+    const note = (t) => { const n = el("p", "hub"); n.appendChild(el("span", "", t)); card.appendChild(n); };
+    const actions = el("div");
+    actions.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+    const addBtn = (cls, text, fn) => { const b = el("button", "btn " + cls, text); b.type = "button"; b.style.flex = "1 1 140px"; b.addEventListener("click", () => fn(b)); actions.appendChild(b); return b; };
+
+    if (legacy(o)) {
+      if (!isCancelled(o) && !o.delivered_at) {
+        const btn = el("button", "btn " + (o.shipped_at ? "ghost" : "primary"), o.shipped_at ? "Undo shipped" : "Mark as shipped");
+        btn.type = "button";
+        btn.addEventListener("click", () => markShipped(o, btn));
+        card.appendChild(btn);
+      }
+    } else if (isDeclined(o)) {
+      note("You declined this order" + (o.decline_reason ? ": " + o.decline_reason : "") + ". The buyer is being refunded.");
+    } else if (isConfirm(o)) {
+      const due = o.accept_due ? new Date(o.accept_due) : null;
+      note("Please accept or decline within 24 hours" + (due && !isNaN(due) ? " (by " + due.toLocaleString("en-NG", { weekday: "short", hour: "numeric", minute: "2-digit" }) + ")" : "") + ". If you do not reply, the order is cancelled and the buyer is refunded.");
+      addBtn("primary", "Accept order", (b) => respondOrder(o, true, null, b));
+      addBtn("ghost", "Decline", (b) => {
+        actions.textContent = "";
+        const sel = document.createElement("select");
+        sel.style.cssText = "flex:1 1 100%;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;font:inherit;background:#fff;color:#111";
+        ["Out of stock", "The item is damaged", "I cannot deliver it in time", "Other reason"].forEach((t) => { const op = document.createElement("option"); op.textContent = t; sel.appendChild(op); });
+        actions.appendChild(sel);
+        addBtn("primary", "Confirm decline", (b2) => respondOrder(o, false, sel.value, b2));
+        addBtn("ghost", "Go back", () => renderAll());
+      });
+      card.appendChild(actions);
+    } else if (isPack(o)) {
+      note("Pack it well and keep it ready. Tap the button when it is packed. BODEGS will book a carrier to collect it from your shop" + (seller && seller.city ? " (" + seller.city + ")" : "") + ".");
+      addBtn("primary", "Packed, ready for pickup", (b) => packOrder(o, true, b));
+      card.appendChild(actions);
+    } else if (isPickup(o)) {
+      if (o.pickup_booked_at) note("A pickup is booked. Please keep the parcel ready for the carrier.");
+      else {
+        note("Waiting for BODEGS to book the pickup. Keep the parcel ready.");
+        addBtn("ghost", "Undo packed", (b) => packOrder(o, false, b));
+        card.appendChild(actions);
+      }
     }
     return card;
   }
@@ -1057,13 +1133,17 @@
       return;
     }
     const groups = {
-      toship: orders.filter(isOpen),
+      confirm: orders.filter(isConfirm),
+      pack: orders.filter(isPack),
+      pickup: orders.filter(isPickup),
+      toship: orders.filter((o) => legacy(o) && isOpen(o)),
       shipped: orders.filter(isShipped),
-      cancelled: orders.filter((o) => o.order_status === "cancelled")
+      cancelled: orders.filter((o) => isCancelled(o) || isDeclined(o))
     };
-    const tabs = [["toship", "To ship"], ["shipped", "Shipped"]];
-    if (groups.cancelled.length) tabs.push(["cancelled", "Cancelled"]);
-    if (!groups[orderFilter]) orderFilter = "toship";
+    const newFlow = orders.length === 0 || !legacy(orders[0]);
+    const tabs = newFlow ? [["confirm", "To confirm"], ["pack", "To pack"], ["pickup", "Pickup"], ["shipped", "Shipped"]] : [["toship", "To ship"], ["shipped", "Shipped"]];
+    if (groups.cancelled.length) tabs.push(["cancelled", "Declined"]);
+    if (!groups[orderFilter] || !tabs.some((t) => t[0] === orderFilter)) orderFilter = tabs[0][0];
     tabs.forEach((x) => {
       const b = el("button", orderFilter === x[0] ? "active" : "", x[1] + " (" + groups[x[0]].length + ")");
       b.type = "button";
@@ -1075,8 +1155,11 @@
     if (!shown.length) {
       list.appendChild(el("div", "notice", {
         toship: "Nothing to ship right now. New orders for your products will show up here.",
+        confirm: "No new orders to confirm. New orders for your products show up here. Reply within 24 hours.",
+        pack: "Nothing to pack right now.",
+        pickup: "No parcels waiting for pickup.",
         shipped: "No shipped orders yet.",
-        cancelled: "No cancelled orders."
+        cancelled: "No declined or cancelled orders."
       }[orderFilter]));
       return;
     }
