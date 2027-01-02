@@ -252,6 +252,7 @@
     .datepill { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(80,50,30,.05); }
     .datepill svg { color: var(--brown); }
     .bell { position: relative; flex: none; width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 2px rgba(80,50,30,.05); }
+    .bell i.n { width: auto; min-width: 18px; height: 18px; top: 2px; right: 2px; border: 0; box-sizing: border-box; border-radius: 9px; padding: 0 4px; color: #fff; font-style: normal; font-size: 10px; font-weight: 700; line-height: 18px; text-align: center; }
     .bell i { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%; background: #d4452f; border: 2px solid var(--card); box-sizing: content-box; }
     .avatar { width: 42px; height: 42px; padding: 0; justify-content: center; box-shadow: 0 1px 2px rgba(80,50,30,.1); }
     .avatar .chev { display: none; }
@@ -386,6 +387,7 @@
 <nav class="drawer" id="tabs" aria-label="Admin menu" hidden>
   <div class="dhead"><span class="mark">B</span><h3>BODEGS</h3><small>Admin</small></div>
   <button type="button" class="tab on owner-only" data-status="home">Home</button>
+  <button type="button" class="tab" data-status="receive">Receive <span class="cnt" id="cRecv"></span></button>
   <button type="button" class="tab" data-status="planner">Planner <span class="cnt" id="cPlan"></span></button>
   <button type="button" class="tab" data-status="hub">Hub <span class="cnt" id="cHub"></span></button>
   <button type="button" class="tab" data-status="pending">Approve sellers <span class="cnt" id="cPending"></span></button>
@@ -418,7 +420,7 @@
   let adminName = "";
   let isStaff = false, staffSid = null, whoFull = "";
   const OWNER_ONLY = ["home", "sellers", "costs", "staff"];
-  const TITLES = { home: "Home", planner: "Planner", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", news: "Announcements", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs", feedback: "Feedback", staff: "Staff" };
+  const TITLES = { home: "Home", receive: "Receive", planner: "Planner", hub: "Hub", pending: "Approve sellers", reports: "Reports", products: "Product approval", payments: "Payment issues", news: "Announcements", sellers: "Sellers", approved: "Approve sellers", rejected: "Approve sellers", costs: "Costs", feedback: "Feedback", staff: "Staff" };
   let ownerBoutiques = {};
 
   function toast(text, isError) {
@@ -781,6 +783,17 @@
         });
         row.appendChild(b);
       }
+      if (r.hub_received_at && !r.hub_result && !r.delivered_at && !r.dispatched_at) {
+        const pb = el("button", "btn go small", "Passed inspection");
+        pb.type = "button";
+        pb.addEventListener("click", async () => {
+          const r2 = await call("admin_hub_set", { p_item_id: r.item_id, p_stage: "checked", p_note: null }, pb);
+          if (r2 !== "ok" && r2 !== "already_done") { if (r2 !== false) { toast("Could not update: " + r2, true); pb.disabled = false; } return; }
+          toast("Passed. It is ready to send to the buyer.");
+          loadHub();
+        });
+        row.appendChild(pb);
+      }
       itemsBox.appendChild(row);
       if (r.hub_note) itemsBox.appendChild(el("p", "sub2 notel", "Note: " + r.hub_note));
       const dShort = (d) => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -876,25 +889,81 @@
   }
 
 
-  /* ---------- Planner: what to do next, in order ---------- */
-  let planData = [];
+  /* ---------- Planner + Receive desk ---------- */
+  let planData = [], planBatch = 5, recvCode = "";
+  const STAGE_NAME = { confirm: "Waiting for seller to accept", pack: "Seller is packing", pickup: "Packed, waiting for pickup", transit: "On the way to the hub",
+    inspect: "At the hub, to inspect", ship: "Passed, ready to send", delivering: "On the way to the buyer" };
   function fmtDue(d) {
     const t = new Date(d); if (isNaN(t)) return "";
     return t.toLocaleString("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
   }
-  function planItemRow(r, withCheck) {
+  const orderCode = (id) => String(id).replace(/-/g, "").slice(0, 8).toUpperCase();
+  function reloadPlanView() { return status === "receive" ? loadReceive() : loadPlanner(); }
+
+  // Buttons that move one parcel forward. Used in the Planner and at the Receive desk.
+  function itemActions(r) {
+    const wrap = el("div", "");
+    wrap.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:6px";
+    const go = async (stage, note, b, msg) => {
+      b.disabled = true;
+      const { data, error } = await sb.rpc("admin_hub_set", { p_item_id: r.item_id, p_stage: stage, p_note: note });
+      if (error || (data !== "ok" && data !== "already_done")) {
+        toast("Could not update: " + (error ? error.message : data), true); b.disabled = false; return;
+      }
+      toast(msg); reloadPlanView();
+    };
+    const btn = (cls, text, fn) => { const b = el("button", "btn " + cls + " small", text); b.type = "button"; b.addEventListener("click", () => fn(b)); wrap.appendChild(b); };
+    if (r.stage === "transit") btn("go", "Arrived at hub", (b) => go("received", null, b, "Marked as arrived."));
+    if (r.stage === "inspect") {
+      btn("go", "Passed inspection", (b) => go("checked", null, b, "Passed. It is ready to send to the buyer."));
+      btn("reject", "Damaged", (b) => {
+        const t = prompt("What is damaged? (optional)", "");
+        if (t === null) return;
+        if (!confirm("Mark this item as damaged?\n\nThe buyer is refunded in full. The seller owes 15% for transport and delay, taken from their next payout. The item will not be sent to the buyer.")) return;
+        go("damaged", t.trim(), b, "Marked as damaged. The refund is waiting on the Reports page.");
+      });
+    }
+    return wrap;
+  }
+  function planItemRow(r, withActions) {
     const row = el("div", "hubitem");
     const img = el("img", "hubimg"); img.alt = ""; img.loading = "lazy";
     if (r.image) img.src = r.image;
     row.appendChild(img);
     const body = el("div", "hubbody");
     body.appendChild(el("b", "", r.product_name + (r.size ? " · " + r.size : "") + " × " + r.qty));
-    body.appendChild(el("p", "sub", "Order #" + String(r.order_id).slice(0, 8).toUpperCase() + " · " + (r.store || "Seller") + (r.buyer_city ? " → " + r.buyer_city : "")));
+    body.appendChild(el("p", "sub", "#" + orderCode(r.order_id) + " · " + (r.store || "Seller") + (r.buyer_city ? " → " + r.buyer_city : "")));
+    const st = el("p", "sub", STAGE_NAME[r.stage] || r.stage);
+    st.style.fontWeight = "600";
+    body.appendChild(st);
+    if (r.hub_received_at) body.appendChild(el("p", "sub", "Arrived at hub: " + fmtDue(r.hub_received_at)));
+    if (r.hub_checked_at) body.appendChild(el("p", "sub", "Passed inspection: " + fmtDue(r.hub_checked_at)));
+    if (r.dispatched_at) body.appendChild(el("p", "sub", "Sent to buyer: " + fmtDue(r.dispatched_at)));
     const due = el("p", "sub", (r.overdue ? "Late, was due " : "Due ") + fmtDue(r.due_at));
     if (r.overdue) due.style.cssText = "color:#b3261e;font-weight:700";
     body.appendChild(due);
+    if (withActions) body.appendChild(itemActions(r));
     row.appendChild(body);
     return row;
+  }
+  // One button per order to send all passed items to the buyer.
+  function sendBox(rows) {
+    const byOrder = {};
+    rows.forEach((r) => { (byOrder[r.order_id] = byOrder[r.order_id] || []).push(r); });
+    const box = el("div", "");
+    Object.keys(byOrder).forEach((oid) => {
+      const b = el("button", "btn go small", "Sent to buyer (#" + orderCode(oid) + ", " + byOrder[oid].length + " item" + (byOrder[oid].length > 1 ? "s" : "") + ")");
+      b.type = "button"; b.style.cssText = "margin:8px 8px 0 0";
+      b.addEventListener("click", async () => {
+        if (!confirm("Mark the passed items of #" + orderCode(oid) + " as sent to the buyer?")) return;
+        b.disabled = true;
+        const { data, error } = await sb.rpc("admin_hub_dispatch_order", { p_order_id: oid });
+        if (error) { toast("Could not update: " + error.message, true); b.disabled = false; return; }
+        toast(data + " item(s) marked as sent."); reloadPlanView();
+      });
+      box.appendChild(b);
+    });
+    return box;
   }
   function planSection(title, hint, rows, open) {
     const d = document.createElement("details");
@@ -917,7 +986,6 @@
     const pick = by("pickup");
     const late = planData.filter((r) => r.overdue);
 
-    // Nudge banner
     const oldest = pick.length ? pick[0] : null;
     const soon = oldest && (new Date(oldest.due_at) - Date.now()) < 24 * 3600 * 1000;
     const banner = el("div", "");
@@ -941,7 +1009,6 @@
       list.appendChild(w);
     }
 
-    // 1. Book pickup, grouped by seller city / store
     const sec1 = planSection("Book a pickup", "Packed parcels. Call the carrier with the shop details, then tap \"I booked the pickup\".", pick, true);
     const stores = {};
     pick.forEach((r) => { const k = r.store || "Seller"; (stores[k] = stores[k] || []).push(r); });
@@ -956,19 +1023,13 @@
       const copy = el("button", "btn ghost", "Copy pickup details"); copy.type = "button";
       copy.addEventListener("click", async () => {
         const txt = "Pickup: " + k + "\n" + [f.store_address, f.store_city].filter(Boolean).join(", ") + "\nPhone: " + (f.store_phone || "-") + "\nParcels: " + rows.length + "\n" +
-          rows.map((r) => "- " + r.product_name + " (order " + String(r.order_id).slice(0, 8).toUpperCase() + ")").join("\n");
+          rows.map((r) => "- " + r.product_name + " (order " + orderCode(r.order_id) + ")").join("\n");
         try { await navigator.clipboard.writeText(txt); toast("Copied."); } catch (e) { window.prompt("Copy this:", txt); }
       });
       const done = el("button", "btn primary", "I booked the pickup"); done.type = "button";
       done.addEventListener("click", async () => {
-        const ref = window.prompt("Carrier booking number (you can leave it empty):", "");
-        if (ref === null) return;
-        const cs = window.prompt("Total pickup cost in naira (numbers only, or leave empty):", "");
-        if (cs === null) return;
-        const cost = cs.trim() === "" ? null : Number(cs.replace(/[^0-9.]/g, ""));
-        if (cost !== null && (isNaN(cost) || cost < 0)) { toast("Please type the cost as a number.", true); return; }
         done.disabled = true;
-        const { data, error } = await sb.rpc("admin_book_pickup", { p_item_ids: rows.map((r) => r.item_id), p_ref: ref, p_cost: cost });
+        const { data, error } = await sb.rpc("admin_book_pickup", { p_item_ids: rows.map((r) => r.item_id), p_ref: null, p_cost: null });
         if (error) { toast("Could not save: " + error.message, true); done.disabled = false; return; }
         toast(data + " parcel(s) marked as booked."); loadPlanner();
       });
@@ -978,56 +1039,103 @@
     if (!pick.length) sec1.appendChild(el("p", "sub", "Nothing to book."));
     list.appendChild(sec1);
 
-    // 2. On the way to hub
-    const tr = by("transit");
-    const sec2 = planSection("On the way to the hub", "Tap \"Arrived at hub\" when the parcel reaches you.", tr, tr.some((r) => r.overdue));
-    tr.forEach((r) => {
-      const row = planItemRow(r);
-      const b = el("button", "btn primary", "Arrived at hub"); b.type = "button"; b.style.marginTop = "6px";
-      b.addEventListener("click", async () => {
-        b.disabled = true;
-        const { error } = await sb.rpc("admin_hub_set", { p_item_id: r.item_id, p_stage: "received", p_note: null });
-        if (error) { toast("Could not update: " + error.message, true); b.disabled = false; return; }
-        toast("Marked as arrived."); loadPlanner();
-      });
-      row.lastChild.appendChild(b); sec2.appendChild(row);
-    });
-    if (!tr.length) sec2.appendChild(el("p", "sub", "Nothing on the way."));
-    list.appendChild(sec2);
-
-    // 3-6 simple lists
-    const simple = [
-      ["confirm", "Waiting for seller to accept", "Sellers have 24 hours. After that the order is cancelled and refunded."],
-      ["pack", "Seller is packing", "Accepted by the seller, not packed yet."],
-      ["inspect", "At the hub: inspect", "Check within 2 working days. Use the Hub tab to pass or reject."],
-      ["ship", "Passed: send to buyer", "Book delivery to the buyer. Use the Hub tab to mark as sent."],
-      ["delivering", "On the way to buyer", "Due within 3 working days of sending."]
+    const rest = [
+      ["transit", "On the way to the hub", "Tap \"Arrived at hub\" when the parcel reaches you. Or use the Receive tab and type the order code.", true],
+      ["inspect", "At the hub: inspect", "Check within 2 working days, then tap Passed inspection or Damaged.", true],
+      ["ship", "Passed: send to buyer", "Book the delivery to the buyer, then tap Sent to buyer.", false],
+      ["delivering", "On the way to buyer", "Due within 3 working days of sending.", false],
+      ["confirm", "Waiting for seller to accept", "Sellers have 24 hours. After that the order is cancelled and refunded.", false],
+      ["pack", "Seller is packing", "Accepted by the seller, not packed yet.", false]
     ];
-    simple.forEach(([st, title, hint]) => {
+    rest.forEach(([st, title, hint, act]) => {
       const rows = by(st);
-      const sec = planSection(title, hint, rows, rows.some((r) => r.overdue) && (st === "inspect" || st === "ship"));
-      rows.forEach((r) => sec.appendChild(planItemRow(r)));
+      const sec = planSection(title, hint, rows, rows.length && (act || st === "ship"));
+      rows.forEach((r) => sec.appendChild(planItemRow(r, act)));
+      if (st === "ship" && rows.length) sec.appendChild(sendBox(rows));
       if (!rows.length) sec.appendChild(el("p", "sub", "Nothing here."));
       list.appendChild(sec);
     });
-    const go = el("button", "btn ghost", "Open the Hub tab"); go.type = "button"; go.style.marginTop = "8px";
-    go.addEventListener("click", () => goTo("hub"));
+    const go = el("button", "btn ghost", "Open the Receive desk"); go.type = "button"; go.style.marginTop = "8px";
+    go.addEventListener("click", () => goTo("receive"));
     list.appendChild(go);
   }
-  let planBatch = 5;
-  async function loadPlanner() {
+  async function fetchPlan() {
     const [a, b] = await Promise.all([sb.rpc("admin_planner"), sb.rpc("admin_pickup_batch_size")]);
     if (a.error) {
       note(/does not exist|schema cache/i.test(a.error.message) ? "The planner is not installed yet. Run the order-flow update in Supabase first." : "Could not load the planner: " + a.error.message, true);
-      return;
+      return false;
     }
     planData = a.data || [];
     if (!b.error && Number(b.data) > 0) planBatch = Number(b.data);
     const act = planData.filter((r) => r.stage === "pickup").length;
     const nudge = act >= planBatch || planData.some((r) => r.stage === "pickup" && (new Date(r.due_at) - Date.now()) < 24 * 3600 * 1000);
-    $("cPlan").textContent = nudge ? "!" : (planData.filter((r) => r.overdue).length ? String(planData.filter((r) => r.overdue).length) : "");
-    renderPlanner();
+    const lateN = planData.filter((r) => r.overdue).length;
+    $("cPlan").textContent = nudge ? "!" : (lateN ? String(lateN) : "");
+    const rc = planData.filter((r) => r.stage === "transit" || r.stage === "inspect").length;
+    $("cRecv").textContent = rc ? String(rc) : "";
+    return true;
   }
+  async function loadPlanner() { if (await fetchPlan()) renderPlanner(); }
+
+  /* Receive desk: type the order code, see the parcel, confirm it arrived. */
+  function renderReceive() {
+    const list = $("list"); list.textContent = "";
+    const box = el("div", "");
+    box.style.cssText = "display:flex;gap:8px;margin:6px 0 12px";
+    const inp = document.createElement("input");
+    inp.type = "search"; inp.id = "recvInput"; inp.value = recvCode; inp.autocomplete = "off"; inp.autocapitalize = "characters";
+    inp.placeholder = "Type the order code, e.g. 81E2FE90";
+    inp.style.cssText = "flex:1;min-width:0;padding:14px;border:1px solid var(--line,#e7e2da);border-radius:14px;font:inherit;font-size:16px;background:var(--card,#fff);color:inherit";
+    const fb = el("button", "btn go", "Find"); fb.type = "button";
+    const run = () => { recvCode = inp.value; renderReceive(); const i2 = $("recvInput"); if (i2) i2.focus(); };
+    fb.addEventListener("click", run);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+    box.appendChild(inp); box.appendChild(fb); list.appendChild(box);
+
+    const q = recvCode.toUpperCase().replace(/^#/, "").replace(/^BOD-?/, "").replace(/[^A-Z0-9]/g, "");
+    if (!q) {
+      const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+      const today = planData.filter((r) => r.hub_received_at && new Date(r.hub_received_at) >= t0).sort((a, b) => new Date(b.hub_received_at) - new Date(a.hub_received_at));
+      const sec = planSection("Arrived at the hub today", "Newest first, with the time each parcel arrived.", today, true);
+      today.forEach((r) => sec.appendChild(planItemRow(r, true)));
+      if (!today.length) sec.appendChild(el("p", "sub", "Nothing has arrived yet today."));
+      list.appendChild(sec);
+      const tr = planData.filter((r) => r.stage === "transit");
+      const sec2 = planSection("Still on the way to the hub", "You can also tap Arrived here.", tr, false);
+      tr.forEach((r) => sec2.appendChild(planItemRow(r, true)));
+      list.appendChild(sec2);
+      return;
+    }
+    if (q.length < 4) { list.appendChild(el("p", "sub", "Type at least 4 letters or numbers of the code.")); return; }
+    const hits = planData.filter((r) => String(r.order_id).replace(/-/g, "").toUpperCase().startsWith(q) || String(r.item_id).replace(/-/g, "").toUpperCase().startsWith(q));
+    if (!hits.length) { list.appendChild(el("p", "sub", "No active parcel has this code. Check the code, or the order may be finished, cancelled or refunded.")); return; }
+    const orderIds = Array.from(new Set(hits.map((r) => r.order_id)));
+    orderIds.forEach((oid) => {
+      const items = planData.filter((r) => r.order_id === oid);
+      const f = items[0];
+      const card = el("section", "app");
+      card.appendChild(el("h2", "", "#" + orderCode(oid)));
+      card.appendChild(el("p", "sub", [f.buyer_name, f.buyer_phone, f.buyer_city].filter(Boolean).join(" · ") || "Buyer"));
+      items.forEach((r) => {
+        const row = planItemRow(r, true);
+        if (hits.some((h) => h.item_id === r.item_id) && hits.length < items.length + 1 && items.length > 1) row.style.background = "rgba(107,74,50,.07)";
+        card.appendChild(row);
+      });
+      const pass = items.filter((r) => r.stage === "ship");
+      if (pass.length) card.appendChild(sendBox(pass));
+      list.appendChild(card);
+
+      const later = planData.filter((r) => r.buyer_key && r.buyer_key === f.buyer_key && r.order_id !== oid && ["confirm", "pack", "pickup", "transit"].includes(r.stage));
+      const waitSame = items.filter((r) => ["confirm", "pack", "pickup"].includes(r.stage));
+      const more = later.concat([]);
+      if (more.length) {
+        const sec = planSection("Same customer, other items still to arrive", "These belong to the same buyer but are not at the hub yet.", more, true);
+        more.forEach((r) => sec.appendChild(planItemRow(r, true)));
+        list.appendChild(sec);
+      }
+    });
+  }
+  async function loadReceive() { if (await fetchPlan()) renderReceive(); }
 
   async function loadHub() {
     const { data, error } = await sb.rpc("admin_hub_queue");
@@ -1287,7 +1395,6 @@
     if (error || !data) return null;
     lastDash = data;
     const set = (id, n) => { $(id).textContent = n ? String(n) : ""; };
-    try { $("bellDot").hidden = !(Number(data.need_hub) || Number(data.need_apps) || Number(data.need_reports) || Number(data.need_refunds)); } catch (e) {}
     set("cHub", data.need_hub); set("cPending", data.need_apps); set("cRep", Number(data.need_reports) + Number(data.need_refunds));
     const bar = $("attn");
     bar.textContent = "";
@@ -1297,7 +1404,8 @@
       b.type = "button"; b.addEventListener("click", () => goTo(target));
       bar.appendChild(b);
     };
-    let transit = 0, rejectedCount = 0;
+    let transit = 0, rejectedCount = 0, nWaiting = 0, nPay = 0;
+    const nf = { apps: data.need_apps, reports: data.need_reports, refunds: data.need_refunds, batch: planBatch };
     try {
       const q = await sb.rpc("admin_hub_queue");
       if (!q.error && q.data) {
@@ -1328,15 +1436,29 @@
     try {
       const pc = await sb.rpc("admin_product_counts");
       const waiting = pc && !pc.error && pc.data ? Number(pc.data.pending) : 0;
+      nf.products = waiting;
       $("cProd").textContent = waiting ? String(waiting) : "";
       add(waiting, "product(s) to review", "products");
     } catch (e) {}
     try {
       const pi = await sb.rpc("admin_payment_issue_count");
       const open = pi && !pi.error && pi.data != null ? Number(pi.data) : 0;
+      nf.payments = open;
       $("cPay").textContent = open ? String(open) : "";
       add(open, "payment issue(s)", "payments", "refund");
     } catch (e) {}
+    try {
+      if (await fetchPlan()) {
+        const c = (st) => planData.filter((r) => r.stage === st).length;
+        nf.late = planData.filter((r) => r.overdue).length;
+        nf.pickup = c("pickup"); nf.transitHub = c("transit"); nf.inspect = c("inspect"); nf.ship = c("ship");
+        const pk = planData.filter((r) => r.stage === "pickup");
+        nf.pickupDue = pk.length && (new Date(pk[0].due_at) - Date.now()) < 24 * 3600 * 1000;
+        nf.batch = planBatch;
+      }
+    } catch (e) {}
+    nf.rejected = rejectedCount; nf.transitBuyer = transit;
+    setNotifs(nf);
     add(Number(data.need_apps), "to approve", "pending");
     add(Number(data.need_reports), "problem report(s)", "reports");
     add(Number(data.need_refunds), "refund(s) to pay", "reports", "refund");
@@ -1344,6 +1466,75 @@
     return data;
   }
   let lastDash = null;
+
+  /* ---------- Notification centre (the bell) ---------- */
+  let notifRows = [];
+  function openHubFilter(f) {
+    hubFilter = f;
+    document.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x.dataset.f === f));
+    goTo("hub");
+  }
+  function setNotifs(n) {
+    const rows = [];
+    const add = (count, title, detail, go, tone) => { count = Number(count) || 0; if (count > 0) rows.push({ count, title, detail, go, tone: tone || "" }); };
+    add(n.late, "Late items", "Something is past its due time. Open the Planner, late ones are red.", () => goTo("planner"), "bad");
+    add(n.pickup, n.pickup >= n.batch || n.pickupDue ? "Time to book a pickup" : "Parcels packed, waiting for pickup", "Call the carrier, then tap I booked the pickup.", () => goTo("planner"), n.pickup >= n.batch || n.pickupDue ? "warn" : "");
+    add(n.transitHub, "Parcels on the way to the hub", "When one arrives, type its code in Receive.", () => goTo("receive"));
+    add(n.inspect, "Parcels to inspect", "Check them, then tap Passed inspection or Damaged.", () => goTo("receive"), "warn");
+    add(n.ship, "Passed, ready to send to buyers", "Book the delivery, then tap Sent to buyer.", () => goTo("planner"), "warn");
+    add(n.refunds, "Refunds to pay", "Open Reports and pay these buyers.", () => goTo("reports"), "bad");
+    add(n.reports, "Problem reports", "Buyers reported a problem. Open Reports.", () => goTo("reports"), "warn");
+    add(n.payments, "Payment issues", "Open Payment issues to fix them.", () => goTo("payments"), "bad");
+    add(n.apps, "Sellers to approve", "New shops are waiting for approval.", () => goTo("pending"), "warn");
+    add(n.products, "Products to review", "Approve or reject the new products.", () => goTo("products"), "warn");
+    add(n.rejected, "Rejected at the door", "Parcels coming back to the hub.", () => openHubFilter("rejected"), "bad");
+    add(n.transitBuyer, "On the way to buyers", "Waiting for the courier to confirm delivery.", () => openHubFilter("wait"), "info");
+    notifRows = rows;
+    const urgent = rows.filter((r) => r.tone !== "info").reduce((a, r) => a + r.count, 0);
+    const dot = $("bellDot");
+    dot.hidden = !urgent;
+    dot.textContent = urgent ? (urgent > 99 ? "99+" : String(urgent)) : "";
+    dot.classList.toggle("n", !!urgent);
+    if ($("notifPanel") && !$("notifPanel").hidden) renderNotif();
+  }
+  function renderNotif() {
+    let p = $("notifPanel");
+    if (!p) {
+      p = el("div", ""); p.id = "notifPanel"; p.hidden = true;
+      p.style.cssText = "position:fixed;top:66px;right:10px;width:min(390px,calc(100vw - 20px));max-height:72vh;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#e7e2da);border-radius:20px;box-shadow:0 12px 40px rgba(60,35,20,.22);z-index:80;padding:14px";
+      document.body.appendChild(p);
+    }
+    p.textContent = "";
+    const total = notifRows.filter((r) => r.tone !== "info").reduce((a, r) => a + r.count, 0);
+    const head = el("div", ""); head.style.cssText = "display:flex;align-items:center;justify-content:space-between;margin-bottom:8px";
+    const h = el("b", "", "Notifications"); h.style.fontSize = "17px";
+    const bd = el("span", "", String(total)); bd.style.cssText = "margin-left:8px;background:#6B4A32;color:#fff;border-radius:999px;padding:1px 9px;font-size:13px";
+    h.appendChild(bd); head.appendChild(h);
+    const cl = el("button", "linkbtn", "Close"); cl.type = "button"; cl.addEventListener("click", () => { p.hidden = true; });
+    head.appendChild(cl); p.appendChild(head);
+    if (!notifRows.length) p.appendChild(el("p", "sub", "All clear. Nothing needs you right now."));
+    const colors = { bad: "#d4452f", warn: "#c98a1b", info: "#7a8a99", "": "#6B4A32" };
+    notifRows.forEach((r) => {
+      const b = el("button", "", ""); b.type = "button";
+      b.style.cssText = "display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:11px 8px;border:0;border-top:1px solid var(--line,#efe9e1);background:none;color:inherit;font:inherit;cursor:pointer";
+      const c = el("span", "", String(r.count));
+      c.style.cssText = "flex:none;min-width:36px;height:36px;border-radius:12px;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:700;background:" + colors[r.tone];
+      const t = el("span", ""); t.style.cssText = "flex:1;min-width:0";
+      const tt = el("b", "", r.title); tt.style.display = "block";
+      const dd = el("span", "sub", r.detail); dd.style.display = "block";
+      t.appendChild(tt); t.appendChild(dd);
+      b.appendChild(c); b.appendChild(t); b.appendChild(el("span", "", "\u203A"));
+      b.addEventListener("click", () => { p.hidden = true; r.go(); });
+      p.appendChild(b);
+    });
+  }
+  function toggleNotif() {
+    renderNotif();
+    const p = $("notifPanel");
+    const open = p.hidden;
+    p.hidden = !open;
+    if (open) refreshAttn();
+  }
 
   const SVGNS = "http://www.w3.org/2000/svg";
   function sv(tag, attrs, text) {
@@ -2410,6 +2601,7 @@
     if (status === "home") { return loadHome(); }
     if (status === "costs") { return loadCosts(); }
     if (status === "staff") { return loadStaff(); }
+    if (status === "receive") { return loadReceive(); }
     if (status === "planner") { return loadPlanner(); }
     if (status === "hub") { return loadHub(); }
     if (status === "reports") { return loadReports(); }
@@ -2447,6 +2639,7 @@
   (function () {
     const P = {
       home: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+      receive: '<path d="M4 8l8-4 8 4v9l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v9"/><path d="M9 15l2 2 4-4"/>',
       planner: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
       hub: '<path d="m3 8 9-5 9 5v8l-9 5-9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>',
       pending: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
@@ -2483,11 +2676,8 @@
     const now = new Date(), first = new Date(now.getFullYear(), now.getMonth(), 1), lastd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     $("dpIcon").innerHTML = icon("cal", 18);
     $("dpText").textContent = MONTHS[first.getMonth()] + " " + first.getDate() + " \u2013 " + MONTHS[lastd.getMonth()] + " " + lastd.getDate();
-    $("bell").addEventListener("click", () => {
-      const d = lastDash || {};
-      const target = Number(d.need_hub) ? "hub" : Number(d.need_apps) ? "pending" : (Number(d.need_reports) || Number(d.need_refunds)) ? "reports" : "hub";
-      goTo(target);
-    });
+    $("bell").addEventListener("click", (e) => { e.stopPropagation(); toggleNotif(); });
+    document.addEventListener("click", (e) => { const p = $("notifPanel"); if (p && !p.hidden && !p.contains(e.target)) p.hidden = true; });
     $("sbUsage").addEventListener("click", () => {
       if (!BIG_SCREEN) openDrawer(false);
       if (status === "home") { scrollMeters(); } else { wantMeters = true; goTo("home"); }
